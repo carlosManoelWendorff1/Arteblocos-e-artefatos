@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { hojeSP } from "@/lib/datas";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const fixture = (nome: string) => path.join(__dirname, "fixtures", nome);
 const db = () =>
@@ -46,7 +47,7 @@ test.describe("admin — lista de vendas", () => {
       const { data } = await c.storage.from("notas").list(id);
       if (data?.length) await c.storage.from("notas").remove(data.map((f) => `${id}/${f.name}`));
     }
-    await c.from("vendas").delete().like("observacao", "Teste E2E%");
+    await semErro(c.from("vendas").delete().like("observacao", "Teste E2E%"));
   });
 
   test("filtros", async ({ page }) => {

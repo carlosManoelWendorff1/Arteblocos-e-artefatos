@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { semErro } from "../sem-erro";
 
 // Conta criada fora da equipe (ex.: alguém que se cadastrou sozinho) não entra no admin.
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -39,11 +40,11 @@ test.describe("conta fora da equipe", () => {
   });
 
   test("quem sai da equipe perde o admin e a planilha", async ({ page }) => {
-    await admin.from("perfis").update({ equipe: true }).eq("id", id);
+    await semErro(admin.from("perfis").update({ equipe: true }).eq("id", id));
     await preencherLogin(page);
     await expect(page).toHaveURL(/\/admin$/);
 
-    await admin.from("perfis").update({ equipe: false }).eq("id", id);
+    await semErro(admin.from("perfis").update({ equipe: false }).eq("id", id));
     await page.goto("/admin/vendas");
     await expect(page).toHaveURL(/\/entrar/);
     await expect(page.getByText(/não tem acesso/)).toBeVisible();

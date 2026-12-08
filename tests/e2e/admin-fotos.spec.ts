@@ -2,6 +2,7 @@ import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const PRODUTO = "Pisante 40×40";
 const fixture = (nome: string) => path.join(__dirname, "fixtures", nome);
@@ -20,7 +21,7 @@ async function limpar() {
   const fotos = await fotosDoPisante();
   if (fotos.length === 0) return;
   await db.storage.from("fotos-produtos").remove(fotos.map((f) => f.caminho));
-  await db.from("produto_fotos").delete().in("id", fotos.map((f) => f.id));
+  await semErro(db.from("produto_fotos").delete().in("id", fotos.map((f) => f.id)));
 }
 
 async function abrirEdicao(page: Page) {

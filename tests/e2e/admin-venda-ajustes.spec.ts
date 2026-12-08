@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const CLIENTE = `Teste E2E Lista ${Date.now()}`;
@@ -15,8 +16,8 @@ test.describe("admin — ajustes da venda", () => {
   });
 
   test.afterAll(async () => {
-    await db().from("clientes").delete().like("nome", "Teste E2E Lista%");
-    await db().from("contas_recebimento").delete().like("nome", "Teste E2E Conta%");
+    await semErro(db().from("clientes").delete().like("nome", "Teste E2E Lista%"));
+    await semErro(db().from("contas_recebimento").delete().like("nome", "Teste E2E Conta%"));
   });
 
   test("com \"Já está pago\" ligado, o valor pago acompanha o total", async ({ page }) => {

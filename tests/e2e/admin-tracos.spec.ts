@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const SUFIXO = Date.now();
@@ -33,10 +34,10 @@ test.describe("admin — traços", () => {
     const { data: tracos } = await db().from("tracos").select("id").like("nome", "Teste E2E%");
     const tracoIds = (tracos ?? []).map((t) => t.id);
     if (tracoIds.length) {
-      await db().from("produtos").update({ traco_id: null }).in("traco_id", tracoIds);
-      await db().from("tracos").delete().in("id", tracoIds);
+      await semErro(db().from("produtos").update({ traco_id: null }).in("traco_id", tracoIds));
+      await semErro(db().from("tracos").delete().in("id", tracoIds));
     }
-    await db().from("insumos").delete().like("nome", "Teste E2E%");
+    await semErro(db().from("insumos").delete().like("nome", "Teste E2E%"));
   });
 
   test("rendimento com ponto de milhar é lido como milhar", async ({ page }) => {

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hojeSP } from "@/lib/datas";
+import { semErro } from "../sem-erro";
 
 // Duas pessoas no celular, internet instável: nada pode ser gravado em dobro
 // nem sobrescrever em silêncio o que a outra pessoa acabou de salvar.
@@ -46,15 +47,15 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await admin.from("vendas").delete().eq("observacao", MARCA);
+  await semErro(admin.from("vendas").delete().eq("observacao", MARCA));
   const { data: prods } = await admin.from("producoes").select("id").eq("observacao", MARCA);
   const pids = (prods ?? []).map((p) => p.id);
   if (pids.length) await admin.from("producoes").delete().in("id", pids);
-  await admin.from("movimentos_estoque").delete().eq("motivo", MARCA);
-  await admin.from("movimentos_estoque").delete().eq("produto_id", ids.produto);
-  await admin.from("produtos").delete().eq("id", ids.produto);
-  await admin.from("insumos").delete().eq("id", ids.insumo);
-  await admin.from("unidades_uso").delete().eq("id", ids.unidade);
+  await semErro(admin.from("movimentos_estoque").delete().eq("motivo", MARCA));
+  await semErro(admin.from("movimentos_estoque").delete().eq("produto_id", ids.produto));
+  await semErro(admin.from("produtos").delete().eq("id", ids.produto));
+  await semErro(admin.from("insumos").delete().eq("id", ids.insumo));
+  await semErro(admin.from("unidades_uso").delete().eq("id", ids.unidade));
 });
 
 const item = (q = 1) => [{ produto_id: ids.produto, quantidade: q, valor_unitario: 10 }];
@@ -81,7 +82,7 @@ describe("salvar_venda", () => {
     const { data: id } = await novaVenda();
     const { data: aberta } = await admin.from("vendas").select("atualizado_em").eq("id", id).single();
     // Outra pessoa marca "Pago" na lista enquanto o formulário está aberto.
-    await logado.from("vendas").update({ pago: true, valor_pago: 10 }).eq("id", id);
+    await semErro(logado.from("vendas").update({ pago: true, valor_pago: 10 }).eq("id", id));
     const { error } = await logado.rpc("salvar_venda", {
       p_id: id,
       p_venda: { observacao: MARCA, total: 10, atualizado_em: aberta!.atualizado_em },

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -19,8 +20,8 @@ test.describe("admin — estoque", () => {
 
   test.afterAll(async () => {
     const c = db();
-    await c.from("producoes").delete().like("observacao", "Teste E2E%");
-    await c.from("movimentos_estoque").delete().like("motivo", "Teste E2E%");
+    await semErro(c.from("producoes").delete().like("observacao", "Teste E2E%"));
+    await semErro(c.from("movimentos_estoque").delete().like("motivo", "Teste E2E%"));
     if (ajustesCriados.length) await c.from("movimentos_estoque").delete().in("id", ajustesCriados);
     if (minimoOriginal !== null) await c.from("produtos").update({ estoque_minimo: minimoOriginal }).eq("slug", "pisante-40x40");
   });
@@ -110,7 +111,7 @@ test.describe("admin — estoque", () => {
     const c = db();
     const { data } = await c.from("produtos").select("estoque_minimo").eq("slug", "pisante-40x40").single();
     minimoOriginal = data!.estoque_minimo as number;
-    await c.from("produtos").update({ estoque_minimo: 100000 }).eq("slug", "pisante-40x40");
+    await semErro(c.from("produtos").update({ estoque_minimo: 100000 }).eq("slug", "pisante-40x40"));
 
     await entrar(page, "/admin/estoque");
     await page.goto("/admin/estoque?filtro=baixo");
@@ -148,8 +149,8 @@ test.describe("admin — sugestão da betonada", () => {
     await c.from("traco_itens").insert(ins!.map((i) => ({ traco_id: traco.id, insumo_id: i.id, quantidade: 1 })));
     const { data: ps } = await c.from("produtos").select(COLUNAS).in("slug", ["pisante-40x40", "pisante-50x50"]);
     originais = ps!;
-    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 20 }).eq("slug", "pisante-40x40");
-    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 25 }).eq("slug", "pisante-50x50");
+    await semErro(c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 20 }).eq("slug", "pisante-40x40"));
+    await semErro(c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 25 }).eq("slug", "pisante-50x50"));
   });
 
   test.afterAll(async () => {
@@ -158,10 +159,10 @@ test.describe("admin — sugestão da betonada", () => {
     const { data: tracos } = await c.from("tracos").select("id").like("nome", "Teste E2E%");
     const ids = (tracos ?? []).map((t) => t.id);
     if (ids.length) {
-      await c.from("produtos").update({ traco_id: null }).in("traco_id", ids);
-      await c.from("tracos").delete().in("id", ids);
+      await semErro(c.from("produtos").update({ traco_id: null }).in("traco_id", ids));
+      await semErro(c.from("tracos").delete().in("id", ids));
     }
-    await c.from("insumos").delete().like("nome", "Teste E2E%");
+    await semErro(c.from("insumos").delete().like("nome", "Teste E2E%"));
   });
 
   test("sugere peças pela massa do traço", async ({ page }) => {

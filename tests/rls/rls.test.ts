@@ -34,6 +34,8 @@ describe("regras de acesso para visitantes (chave anônima)", () => {
   it("não altera dados da empresa", async () => {
     const { data } = await anon.from("config_empresa").update({ whatsapp: "11999999999" }).eq("id", 1).select();
     expect(data ?? []).toHaveLength(0);
+    const { data: depois } = await anon.from("config_empresa").select("whatsapp").single();
+    expect(depois?.whatsapp).toBe("47999266767");
   });
 
   it("lê os dados públicos da empresa", async () => {
@@ -45,7 +47,7 @@ describe("regras de acesso para visitantes (chave anônima)", () => {
   it("não envia arquivo para fotos-produtos", async () => {
     const { error } = await anon.storage
       .from("fotos-produtos")
-      .upload(`teste/${Date.now()}.txt`, new Blob(["x"], { type: "text/plain" }));
-    expect(error).not.toBeNull();
+      .upload(`teste/${Date.now()}.png`, new Blob(["x"], { type: "image/png" }), { contentType: "image/png" });
+    expect(error?.message).toMatch(/row-level security/i);
   });
 });

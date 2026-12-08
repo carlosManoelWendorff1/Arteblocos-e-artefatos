@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const NOME = "Capa de muro 25";
 
@@ -70,7 +71,7 @@ test.describe("admin — produtos", () => {
     const chave = page.getByRole("switch", { name: `Mostrar ${nome} no site` }).filter({ visible: true });
     await expect(chave).toBeVisible();
     const antes = await chave.getAttribute("aria-checked");
-    await db.from("produtos").delete().eq("nome", nome);
+    await semErro(db.from("produtos").delete().eq("nome", nome));
     await chave.click();
     await expect(page.getByRole("alert").filter({ hasText: "não existe mais" })).toBeVisible();
     // Não salvou: a chave volta ao que era.

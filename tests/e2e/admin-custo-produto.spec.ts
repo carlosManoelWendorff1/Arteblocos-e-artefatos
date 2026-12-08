@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const SUFIXO = Date.now();
@@ -35,21 +36,21 @@ test.describe("admin — custo do produto", () => {
     if (e3) throw e3;
     const { data: p } = await db().from("produtos").select(COLUNAS).eq("slug", "pisante-40x40").single();
     original = p!;
-    await db().from("produtos").update({ preco_sugerido: 11 }).eq("id", p!.id);
+    await semErro(db().from("produtos").update({ preco_sugerido: 11 }).eq("id", p!.id));
   });
 
   test.afterAll(async () => {
     if (copia) await db().from("produtos").delete().eq("id", copia);
     const { id, ...resto } = original;
-    await db().from("produto_itens_por_peca").delete().eq("produto_id", id);
-    await db().from("produtos").update(resto).eq("id", id);
+    await semErro(db().from("produto_itens_por_peca").delete().eq("produto_id", id));
+    await semErro(db().from("produtos").update(resto).eq("id", id));
     const { data: tracos } = await db().from("tracos").select("id").like("nome", "Teste E2E%");
     const ids = (tracos ?? []).map((t) => t.id);
     if (ids.length) {
-      await db().from("produtos").update({ traco_id: null }).in("traco_id", ids);
-      await db().from("tracos").delete().in("id", ids);
+      await semErro(db().from("produtos").update({ traco_id: null }).in("traco_id", ids));
+      await semErro(db().from("tracos").delete().in("id", ids));
     }
-    await db().from("insumos").delete().like("nome", "Teste E2E%");
+    await semErro(db().from("insumos").delete().like("nome", "Teste E2E%"));
   });
 
   test("escolher traço mostra custo e margem", async ({ page }) => {

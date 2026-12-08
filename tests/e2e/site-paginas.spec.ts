@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const admin = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -32,7 +33,7 @@ test.describe("páginas Sobre e Contato", () => {
   test.describe("com dois WhatsApps", () => {
     // Garantia: se o teste falhar no meio, o banco volta ao normal (o cache se acerta no próximo salvamento).
     test.afterAll(async () => {
-      await admin().from("config_empresa").update({ whatsapp_nome: null, whatsapp_2: null, whatsapp_2_nome: null }).eq("id", 1);
+      await semErro(admin().from("config_empresa").update({ whatsapp_nome: null, whatsapp_2: null, whatsapp_2_nome: null }).eq("id", 1));
     });
 
     test("salvar o segundo número no admin mostra os dois no Contato", async ({ page }) => {

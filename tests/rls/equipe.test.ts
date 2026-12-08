@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { semErro } from "../sem-erro";
 
 // Quem cria conta sozinho (cadastro aberto no Supabase) não pode ver nem mexer nos dados da empresa.
 // Só quem está marcado como equipe em perfis tem acesso.
@@ -73,7 +74,7 @@ afterAll(async () => {
   await apagar("clientes", "nome", MARCA);
   await apagar("formas_pagamento", "nome", MARCA);
   await apagar("contas_recebimento", "nome", MARCA);
-  await admin.from("clientes").delete().eq("nome", "Invasor");
+  await semErro(admin.from("clientes").delete().eq("nome", "Invasor"));
   for (const balde of ["notas", "fotos-produtos"]) {
     for (const pasta of [PASTA, "invasor"]) {
       const { data } = await admin.storage.from(balde).list(pasta);

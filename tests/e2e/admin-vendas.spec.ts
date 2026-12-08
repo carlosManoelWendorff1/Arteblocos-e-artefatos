@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -31,13 +32,13 @@ test.describe("admin — vendas", () => {
     const c = db();
     const { data } = await c.from("produtos").select("preco_sugerido").eq("slug", "pisante-40x40").single();
     precoOriginal = data!.preco_sugerido as number;
-    await c.from("produtos").update({ preco_sugerido: 30 }).eq("slug", "pisante-40x40");
+    await semErro(c.from("produtos").update({ preco_sugerido: 30 }).eq("slug", "pisante-40x40"));
   });
 
   test.afterAll(async () => {
     const c = db();
-    await c.from("vendas").delete().like("observacao", "Teste E2E%");
-    await c.from("clientes").delete().like("nome", "Teste E2E%");
+    await semErro(c.from("vendas").delete().like("observacao", "Teste E2E%"));
+    await semErro(c.from("clientes").delete().like("nome", "Teste E2E%"));
     if (precoOriginal !== null) await c.from("produtos").update({ preco_sugerido: precoOriginal }).eq("slug", "pisante-40x40");
   });
 
