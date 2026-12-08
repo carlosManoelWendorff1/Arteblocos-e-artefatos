@@ -19,7 +19,7 @@ async function novaVendaComPisante(page: Page, quantidade = 3) {
   await page.getByRole("link", { name: /Registrar venda/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
   await expect(page.getByRole("textbox", { name: "Valor por peça de Pisante 40×40" })).toHaveValue("30,00");
-  const qtd = page.getByRole("spinbutton", { name: "Quantidade de Pisante 40×40" });
+  const qtd = page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" });
   await qtd.fill(String(quantidade));
   await page.getByRole("textbox", { name: "Observação" }).fill("Teste E2E venda");
 }
@@ -82,7 +82,7 @@ test.describe("admin — vendas", () => {
     await entrar(page);
     const antes = await estoquePisante(page);
     await page.goto(primeiraVenda);
-    await page.getByRole("spinbutton", { name: "Quantidade de Pisante 40×40" }).fill("1");
+    await page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" }).fill("1");
     await page.getByRole("button", { name: "Salvar venda" }).click();
     await expect(page.getByText("Venda salva").filter({ visible: true })).toBeVisible();
     expect(await estoquePisante(page)).toBe(antes + 2);

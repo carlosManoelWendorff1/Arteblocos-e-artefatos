@@ -34,7 +34,7 @@ test.describe("admin — estoque", () => {
     await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
     const mais = page.getByRole("button", { name: "Mais uma peça de Pisante 40×40" }).filter({ visible: true });
     for (let i = 0; i < 11; i++) await mais.click();
-    await expect(page.getByRole("spinbutton", { name: "Quantidade de Pisante 40×40" }).filter({ visible: true })).toHaveValue("12");
+    await expect(page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" }).filter({ visible: true })).toHaveValue("12");
     await page.getByText("Mais detalhes (opcional)").filter({ visible: true }).click();
     await page.getByRole("textbox", { name: "Observação" }).filter({ visible: true }).fill("Teste E2E betonada");
     await page.getByRole("button", { name: "Salvar produção" }).click();

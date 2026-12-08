@@ -19,7 +19,7 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
           label="WhatsApp de vendas"
           name="whatsapp"
           type="tel"
-          inputMode="tel"
+          mascara="telefone"
           defaultValue={formatarTelefone(empresa.whatsapp)}
           error={e.whatsapp}
           dica="Os botões “Pedir no WhatsApp” do site abrem conversa com este número."
@@ -30,7 +30,7 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
             label="Segundo WhatsApp (opcional)"
             name="whatsapp_2"
             type="tel"
-            inputMode="tel"
+            mascara="telefone"
             defaultValue={empresa.whatsapp_2 ? formatarTelefone(empresa.whatsapp_2) : ""}
             error={e.whatsapp_2}
             dica="Aparece na página de contato e no rodapé."
@@ -64,7 +64,7 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
           <Field label="E-mail" name="email" type="email" inputMode="email" defaultValue={empresa.email} error={e.email} />
           <Field label="Instagram" name="instagram" defaultValue={empresa.instagram} placeholder="@arteblocos" />
           <Field label="Facebook" name="facebook" defaultValue={empresa.facebook} />
-          <Field label="CNPJ" name="cnpj" inputMode="numeric" defaultValue={empresa.cnpj} />
+          <Field label="CNPJ" name="cnpj" mascara="cnpj" defaultValue={empresa.cnpj} />
         </div>
         <Field label="Endereço" name="endereco" defaultValue={empresa.endereco} dica="Aparece no rodapé e no mapa do site." />
       </fieldset>

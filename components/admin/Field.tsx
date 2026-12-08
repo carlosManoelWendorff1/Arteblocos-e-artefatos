@@ -1,4 +1,7 @@
+"use client";
+
 import { useId } from "react";
+import { aplicarMascara, type Mascara } from "@/lib/mascaras";
 
 type Props = {
   label: string;
@@ -12,9 +15,20 @@ type Props = {
   required?: boolean;
   dica?: string;
   className?: string;
+  /** Só deixa digitar o que o campo aceita (números, telefone, CPF…). */
+  mascara?: Mascara;
 };
 
-export function Field({ label, name, defaultValue, error, type = "text", inputMode, suffix, placeholder, required, dica, className = "" }: Props) {
+const TECLADO: Record<Mascara, React.HTMLAttributes<HTMLInputElement>["inputMode"]> = {
+  inteiro: "numeric",
+  decimal: "decimal",
+  dinheiro: "decimal",
+  telefone: "tel",
+  "cpf-cnpj": "numeric",
+  cnpj: "numeric",
+};
+
+export function Field({ label, name, defaultValue, error, type = "text", inputMode, suffix, placeholder, required, dica, className = "", mascara }: Props) {
   const id = useId();
   const idErro = `${id}-erro`;
   const idDica = `${id}-dica`;
@@ -27,10 +41,11 @@ export function Field({ label, name, defaultValue, error, type = "text", inputMo
           id={id}
           name={name}
           type={type}
-          inputMode={inputMode}
+          inputMode={inputMode ?? (mascara ? TECLADO[mascara] : undefined)}
           defaultValue={defaultValue ?? ""}
           placeholder={placeholder}
           required={required}
+          onChange={mascara ? (ev) => { ev.target.value = aplicarMascara(mascara, ev.target.value); } : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={descritores}
           className={`h-12 w-full rounded-md border-[1.5px] bg-superficie px-4 text-[17px] outline-none focus:border-verde ${

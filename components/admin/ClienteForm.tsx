@@ -27,7 +27,7 @@ export function ClienteForm({ cliente, salvo = false }: Props) {
             label="Telefone"
             name="telefone"
             type="tel"
-            inputMode="tel"
+            mascara="telefone"
             placeholder="(47) 99999-0000"
             defaultValue={cliente?.telefone ? formatarTelefone(cliente.telefone) : ""}
             error={e.telefone}
@@ -35,7 +35,7 @@ export function ClienteForm({ cliente, salvo = false }: Props) {
           <Field
             label="CPF/CNPJ"
             name="cpf_cnpj"
-            inputMode="numeric"
+            mascara="cpf-cnpj"
             defaultValue={cliente?.cpf_cnpj ? formatarCpfCnpj(cliente.cpf_cnpj) : ""}
             error={e.cpf_cnpj}
             dica="Só se precisar de nota fiscal."

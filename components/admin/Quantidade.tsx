@@ -1,5 +1,7 @@
 "use client";
 
+import { mascaraInteiro } from "@/lib/mascaras";
+
 type Props = {
   name: string;
   valor: number;
@@ -20,12 +22,14 @@ export function Quantidade({ name, valor, onChange, min = 1, rotulo }: Props) {
       </button>
       <input
         name={name}
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={min}
         value={Number.isNaN(valor) ? "" : valor}
         aria-label={`Quantidade${de}`}
-        onChange={(e) => onChange(e.target.value === "" ? Number.NaN : Math.trunc(Number(e.target.value)))}
+        onChange={(e) => {
+          const d = mascaraInteiro(e.target.value).slice(0, 6);
+          onChange(d === "" ? Number.NaN : Number(d));
+        }}
         onBlur={() => (Number.isNaN(valor) || valor < min) && onChange(min)}
         className="h-12 w-20 rounded-md border-[1.5px] border-borda bg-superficie text-center text-[20px] font-semibold outline-none focus:border-verde"
       />

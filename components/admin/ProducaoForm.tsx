@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { type EstadoEstoque, registrarProducao } from "@/app/admin/estoque/actions";
 import { Quantidade } from "./Quantidade";
 import { type OpcaoProduto, SeletorProdutos } from "./SeletorProdutos";
+import { mascaraInteiro } from "@/lib/mascaras";
 
 export function ProducaoForm({ produtos, hoje }: { produtos: OpcaoProduto[]; hoje: string }) {
   const [estado, acao, salvando] = useActionState<EstadoEstoque, FormData>(registrarProducao, {});
@@ -59,7 +60,7 @@ export function ProducaoForm({ produtos, hoje }: { produtos: OpcaoProduto[]; hoj
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={idBet} className="text-[14px] font-medium text-texto-suave">Betonadas</label>
-            <input id={idBet} name="betonadas" type="number" inputMode="numeric" min={1} className={campo} aria-invalid={e.betonadas ? true : undefined} />
+            <input id={idBet} name="betonadas" type="text" inputMode="numeric" onChange={(ev) => { ev.target.value = mascaraInteiro(ev.target.value); }} className={campo} aria-invalid={e.betonadas ? true : undefined} />
             {e.betonadas && <p className="text-[14px] font-medium text-alerta">{e.betonadas}</p>}
           </div>
           <div className="flex flex-col gap-1.5">

@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { criarCategoria, type EstadoProduto, salvarProduto } from "@/app/admin/produtos/actions";
 import type { Categoria, ProdutoAdmin } from "@/lib/types";
 import { Field } from "./Field";
+import { Select } from "./Select";
 
 const campo = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
 const dinheiro = (v: number | null | undefined) => (v == null ? "" : v.toFixed(2).replace(".", ","));
@@ -62,18 +63,12 @@ export function ProductForm({ produto, categorias: iniciais, salvo = false }: Pr
         <Field label="Nome do produto" name="nome" defaultValue={produto?.nome} error={e.nome} placeholder="Ex.: Capa de muro 21" />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="categoria" className="text-[14px] font-medium text-texto-suave">Categoria</label>
-          <select
-            id="categoria"
-            name="categoria_id"
-            value={categoriaId}
-            onChange={(ev) => setCategoriaId(ev.target.value)}
-            className="h-12 rounded-md border-[1.5px] border-borda bg-superficie px-3 text-[17px] outline-none focus:border-verde"
-          >
+          <Select id="categoria" name="categoria_id" value={categoriaId} onChange={(ev) => setCategoriaId(ev.target.value)}>
             <option value="">Sem categoria</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>{c.nome}</option>
             ))}
-          </select>
+          </Select>
           {novaAberta ? (
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -108,12 +103,12 @@ export function ProductForm({ produto, categorias: iniciais, salvo = false }: Pr
 
       <Bloco titulo="Medidas">
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Comprimento" name="comprimento_cm" inputMode="decimal" suffix="cm" defaultValue={campo(produto?.comprimento_cm)} error={e.comprimento_cm} />
-          <Field label="Largura" name="largura_cm" inputMode="decimal" suffix="cm" defaultValue={campo(produto?.largura_cm)} error={e.largura_cm} />
-          <Field label="Altura" name="altura_cm" inputMode="decimal" suffix="cm" defaultValue={campo(produto?.altura_cm)} error={e.altura_cm} />
+          <Field label="Comprimento" name="comprimento_cm" mascara="decimal" suffix="cm" defaultValue={campo(produto?.comprimento_cm)} error={e.comprimento_cm} />
+          <Field label="Largura" name="largura_cm" mascara="decimal" suffix="cm" defaultValue={campo(produto?.largura_cm)} error={e.largura_cm} />
+          <Field label="Altura" name="altura_cm" mascara="decimal" suffix="cm" defaultValue={campo(produto?.altura_cm)} error={e.altura_cm} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Peso" name="peso_kg" inputMode="decimal" suffix="kg" defaultValue={campo(produto?.peso_kg)} error={e.peso_kg} />
+          <Field label="Peso" name="peso_kg" mascara="decimal" suffix="kg" defaultValue={campo(produto?.peso_kg)} error={e.peso_kg} />
           <Field label="Tamanho (opcional)" name="tamanho" defaultValue={produto?.tamanho} placeholder="Ex.: Grande" />
         </div>
       </Bloco>
@@ -123,7 +118,7 @@ export function ProductForm({ produto, categorias: iniciais, salvo = false }: Pr
           <Field
             label="Preço sugerido"
             name="preco_sugerido"
-            inputMode="decimal"
+            mascara="dinheiro"
             defaultValue={dinheiro(produto?.preco_sugerido)}
             error={e.preco_sugerido}
             placeholder="0,00"
@@ -132,7 +127,7 @@ export function ProductForm({ produto, categorias: iniciais, salvo = false }: Pr
           <Field
             label="Estoque mínimo"
             name="estoque_minimo"
-            inputMode="numeric"
+            mascara="inteiro"
             suffix="pç"
             defaultValue={produto ? String(produto.estoque_minimo) : ""}
             error={e.estoque_minimo}

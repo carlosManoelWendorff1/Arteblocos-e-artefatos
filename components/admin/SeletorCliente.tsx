@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { criarClienteRapido } from "@/app/admin/clientes/actions";
 import type { Cliente } from "@/lib/types";
+import { mascaraTelefone } from "@/lib/mascaras";
 import { formatarTelefone } from "@/lib/whatsapp";
 
 export type ClienteEscolhido = { id: string; nome: string } | null;
@@ -16,6 +17,8 @@ const botaoSec = "min-h-12 rounded-md border-[1.5px] border-borda bg-superficie 
 export function SeletorCliente({ clientes: iniciais, valor, onChange }: Props) {
   const [clientes, setClientes] = useState(iniciais);
   const [busca, setBusca] = useState("");
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
   const [novo, setNovo] = useState(false);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -24,11 +27,22 @@ export function SeletorCliente({ clientes: iniciais, valor, onChange }: Props) {
 
   const termo = busca.trim().toLowerCase();
   const digitos = termo.replace(/\D/g, "");
-  const achados = termo
+  // Sem nada digitado, mostra todos (em ordem alfabética); digitando, filtra.
+  const achados = aberto || termo
     ? clientes
-        .filter((c) => c.nome.toLowerCase().includes(termo) || (digitos.length >= 3 && (c.telefone ?? "").includes(digitos)))
-        .slice(0, 6)
+        .filter((c) => !termo || c.nome.toLowerCase().includes(termo) || (digitos.length >= 3 && (c.telefone ?? "").includes(digitos)))
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     : [];
+
+  // Fecha a lista ao tocar fora dela.
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (ev: PointerEvent) => {
+      if (caixa.current && !caixa.current.contains(ev.target as Node)) setAberto(false);
+    };
+    document.addEventListener("pointerdown", fora);
+    return () => document.removeEventListener("pointerdown", fora);
+  }, [aberto]);
 
   function cadastrar() {
     iniciar(async () => {
@@ -64,7 +78,7 @@ export function SeletorCliente({ clientes: iniciais, valor, onChange }: Props) {
             type="tel"
             inputMode="tel"
             value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
+            onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
             className={campo}
           />
           {erro && <p role="alert" className="text-[14px] font-medium text-alerta">{erro}</p>}
@@ -76,14 +90,16 @@ export function SeletorCliente({ clientes: iniciais, valor, onChange }: Props) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div ref={caixa} className="flex flex-col gap-2">
           <div className="flex gap-2">
             <input
               type="search"
               aria-label="Buscar cliente"
               placeholder="Buscar cliente"
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              onChange={(e) => { setBusca(e.target.value); setAberto(true); }}
+              onFocus={() => setAberto(true)}
+              onClick={() => setAberto(true)}
               className={`${campo} min-w-0 flex-1`}
             />
             <button type="button" onClick={() => { setNovo(true); setNome(busca); }} className={botaoSec}>
@@ -91,22 +107,22 @@ export function SeletorCliente({ clientes: iniciais, valor, onChange }: Props) {
             </button>
           </div>
           {achados.length > 0 && (
-            <ul className="divide-y divide-borda overflow-hidden rounded-md border border-borda">
+            <ul className="max-h-72 divide-y divide-borda overflow-y-auto rounded-md border border-borda">
               {achados.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
-                    onClick={() => { onChange({ id: c.id, nome: c.nome }); setBusca(""); }}
+                    onClick={() => { onChange({ id: c.id, nome: c.nome }); setBusca(""); setAberto(false); }}
                     className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left hover:bg-fundo"
                   >
                     <span className="font-medium">{c.nome}</span>
-                    <span className="text-[14px] text-texto-suave">{c.telefone ? formatarTelefone(c.telefone) : ""}</span>
+                    <span className="shrink-0 whitespace-nowrap text-[14px] text-texto-suave">{c.telefone ? formatarTelefone(c.telefone) : ""}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {termo && achados.length === 0 && <p className="text-[14px] text-texto-suave">Nenhum cliente encontrado. Use “Novo cliente”.</p>}
+          {(termo || aberto) && achados.length === 0 && <p className="text-[14px] text-texto-suave">{termo ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado ainda."} Use “Novo cliente”.</p>}
         </div>
       )}
     </div>

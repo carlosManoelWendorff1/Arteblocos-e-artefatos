@@ -1,15 +1,18 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useState, useTransition } from "react";
+import { salvarOpcao } from "@/app/admin/configuracoes/cadastros-actions";
 import { type EstadoVenda, salvarVenda } from "@/app/admin/vendas/actions";
 import type { OpcoesVenda } from "@/lib/data/consultas-admin";
 import { formatarReais } from "@/lib/format";
+import { mascaraDecimal, mascaraInteiro } from "@/lib/mascaras";
 import type { Cliente } from "@/lib/types";
 import { numeroBR } from "@/lib/validation/comum";
 import { aReceber, totalSugerido, valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
 import { Interruptor, Opcao } from "./Opcao";
 import { Quantidade } from "./Quantidade";
 import { type ClienteEscolhido, SeletorCliente } from "./SeletorCliente";
+import { Select } from "./Select";
 import { SeletorProdutos } from "./SeletorProdutos";
 
 export type VendaInicial = {
@@ -56,7 +59,7 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
 
 const Erro = ({ texto }: { texto?: string }) => (texto ? <p className="text-[14px] font-medium text-alerta">{texto}</p> : null);
 
-export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, salvo = false }: Props) {
+export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, hoje, venda, salvo = false }: Props) {
   const [estado, acao, salvando] = useActionState<EstadoVenda, FormData>(
     salvarVenda.bind(null, venda?.id ?? null),
     salvo ? { ok: true } : {},
@@ -74,6 +77,22 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
   const [parcelado, setParcelado] = useState((venda?.parcelas ?? 1) > 1);
   const [parcelas, setParcelas] = useState(String(Math.max(venda?.parcelas ?? 2, 2)));
   const [conta, setConta] = useState(venda?.conta_id ?? "");
+  const [contas, setContas] = useState(contasIniciais);
+  const [novaConta, setNovaConta] = useState<string | null>(null);
+  const [erroConta, setErroConta] = useState<string | null>(null);
+  const [criandoConta, iniciarConta] = useTransition();
+
+  function criarConta() {
+    const nome = (novaConta ?? "").trim();
+    iniciarConta(async () => {
+      const r = await salvarOpcao("contas_recebimento", null, nome);
+      if (r.erro || !r.id) return setErroConta(r.erro ?? "Não foi possível salvar. Tente de novo.");
+      setContas((l) => [...l, { id: r.id!, nome, ativo: true, ordem: l.length + 1 }]);
+      setConta(r.id);
+      setNovaConta(null);
+      setErroConta(null);
+    });
+  }
   const [pago, setPago] = useState(venda?.pago ?? false);
   const [valorPago, setValorPago] = useState(venda && venda.valor_pago > 0 ? dinheiro(venda.valor_pago) : "");
   const [notaEmitida, setNotaEmitida] = useState(venda?.nota_emitida ?? false);
@@ -145,7 +164,7 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
                         inputMode="decimal"
                         aria-label={`Valor por peça de ${i.nome}`}
                         value={i.valor}
-                        onChange={(ev) => mudarItem(i.produto_id, { valor: ev.target.value })}
+                        onChange={(ev) => mudarItem(i.produto_id, { valor: mascaraDecimal(ev.target.value) })}
                         className={`${campo} w-36 pl-11`}
                       />
                     </div>
@@ -164,7 +183,7 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
         {freteCobrado && (
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
             <label htmlFor={ids.frete} className={rotulo}>Valor do frete</label>
-            <input id={ids.frete} name="frete_valor" inputMode="decimal" placeholder="0,00" value={freteValor} onChange={(ev) => setFreteValor(ev.target.value)} className={campo} />
+            <input id={ids.frete} name="frete_valor" inputMode="decimal" placeholder="0,00" value={freteValor} onChange={(ev) => setFreteValor(mascaraDecimal(ev.target.value))} className={campo} />
             <Erro texto={e.frete_valor} />
           </div>
         )}
@@ -182,7 +201,7 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
             name="total"
             inputMode="decimal"
             value={totalDigitado ?? dinheiro(sugerido)}
-            onChange={(ev) => setTotalDigitado(ev.target.value)}
+            onChange={(ev) => setTotalDigitado(mascaraDecimal(ev.target.value))}
             className={campo}
           />
           <Erro texto={e.total} />
@@ -218,7 +237,7 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
           {parcelado ? (
             <div className="flex flex-col gap-1.5 sm:max-w-[10rem]">
               <label htmlFor={ids.parcelas} className={rotulo}>Nº de parcelas</label>
-              <input id={ids.parcelas} name="parcelas" type="number" inputMode="numeric" min={2} value={parcelas} onChange={(ev) => setParcelas(ev.target.value)} className={campo} />
+              <input id={ids.parcelas} name="parcelas" type="text" inputMode="numeric" value={parcelas} onChange={(ev) => setParcelas(mascaraInteiro(ev.target.value).slice(0, 2))} className={campo} />
               <Erro texto={e.parcelas} />
             </div>
           ) : (
@@ -244,17 +263,37 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={ids.pago} className={rotulo}>Valor pago</label>
-            <input id={ids.pago} name="valor_pago" inputMode="decimal" placeholder="0,00" value={valorPago} onChange={(ev) => setValorPago(ev.target.value)} className={campo} />
+            <input id={ids.pago} name="valor_pago" inputMode="decimal" placeholder="0,00" value={valorPago} onChange={(ev) => setValorPago(mascaraDecimal(ev.target.value))} className={campo} />
             <Erro texto={e.valor_pago} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={ids.conta} className={rotulo}>Conta que recebeu</label>
-            <select id={ids.conta} name="conta_id" value={conta} onChange={(ev) => setConta(ev.target.value)} className={campo}>
+            <Select id={ids.conta} name="conta_id" value={conta} onChange={(ev) => setConta(ev.target.value)}>
               <option value="">Escolha…</option>
               {contas.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
               ))}
-            </select>
+            </Select>
+            {novaConta === null ? (
+              <button type="button" onClick={() => setNovaConta("")} className="self-start py-2 text-[15px] font-medium text-terracota-escuro">
+                + Nova conta
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  aria-label="Nome da nova conta"
+                  placeholder="Ex.: Banco do Brasil"
+                  value={novaConta}
+                  onChange={(ev) => setNovaConta(ev.target.value)}
+                  className={`${campo} basis-full`}
+                />
+                <button type="button" onClick={criarConta} disabled={criandoConta} className="h-12 flex-1 rounded-md bg-verde px-4 font-semibold text-superficie disabled:opacity-60">
+                  {criandoConta ? "Criando…" : "Criar conta"}
+                </button>
+                <button type="button" onClick={() => { setNovaConta(null); setErroConta(null); }} className="h-12 px-3 text-texto-suave">Cancelar</button>
+                {erroConta && <p role="alert" className="w-full text-[14px] font-medium text-alerta">{erroConta}</p>}
+              </div>
+            )}
           </div>
         </div>
         {falta > 0 && <p className="font-medium text-terracota-escuro">Falta receber {formatarReais(falta)}</p>}
