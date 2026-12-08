@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { parseClienteForm } from "@/lib/validation/cliente";
+import { parseAjusteForm } from "@/lib/validation/movimento";
+import { parseVendaForm } from "@/lib/validation/venda";
+
+function form(campos: Record<string, string | string[]>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(campos)) for (const x of [v].flat()) fd.append(k, x);
+  return fd;
+}
+
+const P1 = "11111111-1111-4111-8111-111111111111";
+const P2 = "22222222-2222-4222-8222-222222222222";
+
+describe("parseVendaForm", () => {
+  const base = { data: "2026-12-08", total: "95,00", item_produto: [P1, P2], item_qtd: ["2", "1"], item_valor: ["30", "40,00"] };
+
+  it("sem itens", () => {
+    const r = parseVendaForm(form({ data: "2026-12-08", total: "10" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.itens).toBe("Adicione pelo menos um produto");
+  });
+
+  it("quantidade zero", () => {
+    const r = parseVendaForm(form({ ...base, item_qtd: ["0", "1"] }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros["itens.0.quantidade"]).toBe("Quantidade mínima é 1");
+  });
+
+  it("aceita total menor que a soma (desconto) e lê os itens em ordem", () => {
+    const r = parseVendaForm(form(base));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.total).toBe(95);
+      expect(r.data.itens).toEqual([
+        { produto_id: P1, quantidade: 2, valor_unitario: 30 },
+        { produto_id: P2, quantidade: 1, valor_unitario: 40 },
+      ]);
+      expect(r.data.cliente_id).toBeNull();
+      expect(r.data.parcelas).toBe(1);
+    }
+  });
+
+  it("frete desmarcado força frete_valor = 0", () => {
+    const r = parseVendaForm(form({ ...base, frete_valor: "50" }));
+    expect(r.ok && r.data.frete_cobrado === false && r.data.frete_valor === 0).toBe(true);
+    const r2 = parseVendaForm(form({ ...base, frete_cobrado: "on", frete_valor: "50" }));
+    expect(r2.ok && r2.data.frete_valor === 50).toBe(true);
+  });
+
+  it("lê marcações e campos opcionais", () => {
+    const r = parseVendaForm(
+      form({ ...base, pago: "on", entregue: "on", nota_emitida: "on", parcelas: "3", valor_pago: "95", cliente_id: P1, observacao: " oi " }),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data).toMatchObject({ pago: true, entregue: true, nota_emitida: true, parcelas: 3, valor_pago: 95, cliente_id: P1, observacao: "oi" });
+    }
+  });
+
+  it("total inválido", () => {
+    const r = parseVendaForm(form({ ...base, total: "abc" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.total).toBeDefined();
+  });
+});
+
+describe("parseClienteForm", () => {
+  it("sem nome", () => {
+    const r = parseClienteForm(form({}));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.nome).toBe("Informe o nome do cliente");
+  });
+
+  it("telefone inválido", () => {
+    const r = parseClienteForm(form({ nome: "Ana", telefone: "123" }));
+    expect(!r.ok && r.erros.telefone).toBe("Telefone inválido — use DDD + número");
+  });
+
+  it("CPF/CNPJ com dígitos errados", () => {
+    const r = parseClienteForm(form({ nome: "Ana", cpf_cnpj: "123.456" }));
+    expect(!r.ok && r.erros.cpf_cnpj).toBe("CPF tem 11 números e CNPJ tem 14");
+  });
+
+  it("só nome basta; guarda telefone sem 55 e documento só com dígitos", () => {
+    expect(parseClienteForm(form({ nome: "Ana" }))).toEqual({
+      ok: true,
+      data: { nome: "Ana", telefone: null, cpf_cnpj: null, endereco: null, observacao: null },
+    });
+    const r = parseClienteForm(form({ nome: "Ana", telefone: "+55 (47) 99999-0000", cpf_cnpj: "123.456.789-09" }));
+    expect(r.ok && r.data.telefone).toBe("47999990000");
+    expect(r.ok && r.data.cpf_cnpj).toBe("12345678909");
+  });
+});
+
+describe("parseAjusteForm", () => {
+  it("sem motivo", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "2" }));
+    expect(!r.ok && r.erros.motivo).toBe("Escolha ou escreva o motivo");
+  });
+
+  it("motivo Outro sem texto", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "2", motivo: "Outro", motivo_outro: " " }));
+    expect(!r.ok && r.erros.motivo).toBe("Escolha ou escreva o motivo");
+  });
+
+  it("quantidade zero", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "0", motivo: "Contagem" }));
+    expect(!r.ok && r.erros.quantidade).toBe("Informe quantas peças");
+  });
+
+  it("saída fica negativa; Outro usa o texto", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, direcao: "saida", quantidade: "2", motivo: "Quebra" }));
+    expect(r).toEqual({ ok: true, data: { produto_id: P1, quantidade: -2, motivo: "Quebra" } });
+    const r2 = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "3", motivo: "Outro", motivo_outro: "Achei no pátio" }));
+    expect(r2).toEqual({ ok: true, data: { produto_id: P1, quantidade: 3, motivo: "Achei no pátio" } });
+  });
+});
