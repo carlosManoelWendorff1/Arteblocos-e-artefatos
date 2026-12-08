@@ -8,7 +8,7 @@ const fixture = (nome: string) => path.join(__dirname, "fixtures", nome);
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
-const ids = { semNota: "", comNota: "", paraPdf: "" };
+const ids = { semNota: "", comNota: "", paraPdf: "", cancelarDepois: "" };
 
 async function criarVenda(observacao: string, notaEmitida: boolean): Promise<string> {
   const c = db();
@@ -36,6 +36,7 @@ test.describe("admin — lista de vendas", () => {
     ids.semNota = await criarVenda("Teste E2E lista sem nota", false);
     ids.comNota = await criarVenda("Teste E2E lista com nota", true);
     ids.paraPdf = await criarVenda("Teste E2E lista pdf", false);
+    ids.cancelarDepois = await criarVenda("Teste E2E lista cancelada por outro", false);
   });
 
   test.afterAll(async () => {
@@ -52,6 +53,21 @@ test.describe("admin — lista de vendas", () => {
     await page.goto("/admin/vendas?filtro=sem-nota");
     await expect(page.getByTestId(`venda-${ids.semNota}`).filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId(`venda-${ids.comNota}`).filter({ visible: true })).toHaveCount(0);
+  });
+
+  test("marcar pago numa venda que outra pessoa cancelou avisa e não finge que salvou", async ({ page }) => {
+    await entrar(page, "/admin/vendas");
+    const linha = page.getByTestId(`venda-${ids.cancelarDepois}`).filter({ visible: true });
+    await expect(linha).toBeVisible();
+    // Outra pessoa cancela enquanto a lista está aberta.
+    const { error } = await db().rpc("cancelar_venda", { p_id: ids.cancelarDepois });
+    if (error) throw error;
+    const chave = linha.getByRole("switch", { name: /Pago/ });
+    await chave.click();
+    await expect(linha.getByRole("alert")).toHaveText(/cancelada/);
+    await expect(chave).toHaveAttribute("aria-checked", "false");
+    const { data } = await db().from("vendas").select("pago").eq("id", ids.cancelarDepois).single();
+    expect(data?.pago).toBe(false);
   });
 
   test("marcar entregue na lista", async ({ page }) => {

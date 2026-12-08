@@ -60,6 +60,23 @@ test.describe("admin — produtos", () => {
     await expect(page.getByTestId("card-produto").filter({ hasText: NOME })).toHaveCount(0);
   });
 
+  test("mostrar no site avisa se o produto não existe mais", async ({ page }) => {
+    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+    const { data: cat } = await db.from("categorias").select("id").eq("slug", "capas-de-muro").single();
+    const nome = `${NOME} apagado`;
+    const { error } = await db.from("produtos").insert({ nome, slug: `capa-apagada-${Date.now()}`, categoria_id: cat!.id });
+    if (error) throw error;
+    await page.goto(`/admin/produtos?busca=${encodeURIComponent(nome)}`);
+    const chave = page.getByRole("switch", { name: `Mostrar ${nome} no site` }).filter({ visible: true });
+    await expect(chave).toBeVisible();
+    const antes = await chave.getAttribute("aria-checked");
+    await db.from("produtos").delete().eq("nome", nome);
+    await chave.click();
+    await expect(page.getByRole("alert").filter({ hasText: "não existe mais" })).toBeVisible();
+    // Não salvou: a chave volta ao que era.
+    await expect(chave).toHaveAttribute("aria-checked", antes!);
+  });
+
   test("duplicar", async ({ page }) => {
     await page.goto(`/admin/produtos?busca=${encodeURIComponent(NOME)}`);
     await page.getByRole("link", { name: `Editar ${NOME}` }).first().click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { marcarVenda } from "@/app/admin/vendas/actions";
 
 type Campo = "nota_emitida" | "entregue" | "pago";
@@ -8,7 +8,9 @@ type Campo = "nota_emitida" | "entregue" | "pago";
 export function InterruptorVenda({ id, campo, rotulo, valor, descricao }: { id: string; campo: Campo; rotulo: string; valor: boolean; descricao: string }) {
   const [ligado, setLigado] = useOptimistic(valor);
   const [salvando, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
   return (
+    <div className="flex flex-col items-center">
     <button
       type="button"
       role="switch"
@@ -17,8 +19,11 @@ export function InterruptorVenda({ id, campo, rotulo, valor, descricao }: { id: 
       aria-label={`${rotulo} — ${descricao}`}
       onClick={() =>
         iniciar(async () => {
+          setErro(null);
           setLigado(!ligado);
-          await marcarVenda(id, campo, !ligado);
+          // Se não salvar, a chave volta sozinha ao valor antigo; o aviso explica o porquê.
+          const r = await marcarVenda(id, campo, !ligado);
+          if (r.erro) setErro(r.erro);
         })
       }
       className="flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[13px] font-medium text-texto-suave"
@@ -28,5 +33,11 @@ export function InterruptorVenda({ id, campo, rotulo, valor, descricao }: { id: 
       </span>
       <span aria-hidden>{rotulo}</span>
     </button>
+    {erro && (
+      <p role="alert" className="text-center text-[12px] leading-tight font-medium text-alerta">
+        {erro}
+      </p>
+    )}
+    </div>
   );
 }

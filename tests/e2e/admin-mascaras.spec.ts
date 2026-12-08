@@ -8,8 +8,13 @@ test.describe("admin — máscaras dos campos", () => {
     await altura.pressSequentially("as1d2,5x");
     await expect(altura).toHaveValue("12,5");
     const preco = page.getByRole("textbox", { name: /Preço/ }).filter({ visible: true });
-    await preco.pressSequentially("abc30.509");
+    await preco.pressSequentially("abc30,509");
     await expect(preco).toHaveValue("30,50");
+    // Ponto é milhar: "1.500" vale mil e quinhentos e aparece assim ao sair do campo.
+    await preco.fill("");
+    await preco.pressSequentially("1.500");
+    await preco.blur();
+    await expect(preco).toHaveValue("1500");
     const minimo = page.getByRole("textbox", { name: /Estoque mínimo/ }).filter({ visible: true });
     await minimo.pressSequentially("1a0,5");
     await expect(minimo).toHaveValue("105");

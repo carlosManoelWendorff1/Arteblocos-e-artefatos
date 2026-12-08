@@ -9,6 +9,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Categoria } from "@/lib/types";
 import { parseCustoProduto } from "@/lib/validation/custos";
 import { parseProdutoForm } from "@/lib/validation/produto";
+import { falha } from "@/lib/log";
 
 export type EstadoProduto = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -43,7 +44,7 @@ export async function salvarProduto(id: string | null, _prev: EstadoProduto, fd:
 
   const slug = await slugLivre("produtos", r.data.nome);
   const { data, error } = await db.from("produtos").insert({ ...dados, slug }).select("id").single();
-  if (error) return { aviso: "Não foi possível salvar. Tente de novo." };
+  if (error) return falha("produtos.salvarProduto", error, { aviso: "Não foi possível salvar. Tente de novo." });
   // O produto já existe; se os itens por peça falharem, ela vê na tela de edição e salva de novo.
   await gravarItens(data.id);
   updateTag(TAG_CATALOGO);
@@ -73,12 +74,14 @@ export async function duplicarProduto(id: string): Promise<void> {
   redirect(`/admin/produtos/${data.id}`);
 }
 
-export async function alternarVisivel(id: string, visivel: boolean): Promise<void> {
+export async function alternarVisivel(id: string, visivel: boolean): Promise<{ erro?: string }> {
   await exigirUsuario("/admin/produtos");
   const db = await createServerSupabase();
-  const { error } = await db.from("produtos").update({ visivel_site: visivel }).eq("id", id);
-  if (error) throw new Error(error.message);
+  const { data, error } = await db.from("produtos").update({ visivel_site: visivel }).eq("id", id).select("id");
+  if (error) return falha("produtos.alternarVisivel", error, { erro: "Não foi possível salvar. Tente de novo." });
+  if (!data?.length) return { erro: "Este produto não existe mais. Recarregue a lista." };
   updateTag(TAG_CATALOGO);
+  return {};
 }
 
 export async function criarCategoria(nome: string): Promise<Categoria | { erro: string }> {
@@ -93,7 +96,7 @@ export async function criarCategoria(nome: string): Promise<Categoria | { erro: 
     .insert({ nome: limpo, slug, ordem: (ultima?.ordem ?? 0) + 1 })
     .select("id, nome, slug, ordem")
     .single();
-  if (error) return { erro: "Não foi possível criar a categoria" };
+  if (error) return falha("produtos.criarCategoria", error, { erro: "Não foi possível criar a categoria" });
   updateTag(TAG_CATALOGO);
   return data as Categoria;
 }
@@ -131,7 +134,7 @@ export async function registrarFoto(
   });
   if (error) {
     await db.storage.from("fotos-produtos").remove([foto.caminho]);
-    return { erro: "Não foi possível salvar a foto. Tente de novo." };
+    return falha("produtos.registrarFoto", error, { erro: "Não foi possível salvar a foto. Tente de novo." });
   }
   updateTag(TAG_CATALOGO);
   return {};
@@ -143,7 +146,7 @@ export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
   const { data: foto } = await db.from("produto_fotos").select("caminho").eq("id", fotoId).maybeSingle();
   if (!foto) return {};
   const { error } = await db.from("produto_fotos").delete().eq("id", fotoId);
-  if (error) return { erro: "Não foi possível remover a foto." };
+  if (error) return falha("produtos.removerFoto", error, { erro: "Não foi possível remover a foto." });
   // Se o arquivo não sair do Storage, a foto já não aparece em lugar nenhum; não vale travar a mãe por isso.
   await db.storage.from("fotos-produtos").remove([foto.caminho]);
   updateTag(TAG_CATALOGO);

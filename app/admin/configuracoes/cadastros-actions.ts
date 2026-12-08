@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { falha } from "@/lib/log";
 
 export type TabelaOpcao = "formas_pagamento" | "contas_recebimento" | "unidades_uso";
 const TABELAS: TabelaOpcao[] = ["formas_pagamento", "contas_recebimento", "unidades_uso"];
@@ -32,7 +33,7 @@ export async function salvarOpcao(
     novoId = r.data?.id;
   }
   if (error?.code === "23505") return { erro: "Já existe uma opção com esse nome" };
-  if (error) return { erro: "Não foi possível salvar. Tente de novo." };
+  if (error) return falha("cadastros.salvarOpcao", error, { erro: "Não foi possível salvar. Tente de novo." });
   revalidatePath("/admin/configuracoes");
   revalidatePath("/admin/vendas", "layout");
   revalidatePath("/admin/custos", "layout");
@@ -44,7 +45,7 @@ export async function alternarOpcao(tabela: TabelaOpcao, id: string, ativo: bool
   if (!TABELAS.includes(tabela)) return { erro: "Cadastro inválido" };
   const db = await createServerSupabase();
   const { error } = await db.from(tabela).update({ ativo }).eq("id", id);
-  if (error) return { erro: "Não foi possível salvar. Tente de novo." };
+  if (error) return falha("cadastros.alternarOpcao", error, { erro: "Não foi possível salvar. Tente de novo." });
   revalidatePath("/admin/configuracoes");
   revalidatePath("/admin/custos", "layout");
   return {};

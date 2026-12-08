@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseAjusteForm, parseProducaoForm } from "@/lib/validation/movimento";
+import { falha } from "@/lib/log";
 
 export type EstadoEstoque = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -19,7 +20,7 @@ export async function registrarProducao(_prev: EstadoEstoque, fd: FormData): Pro
     p_observacao: r.data.observacao,
     p_itens: r.data.itens,
   });
-  if (error) return { aviso: "Não foi possível registrar. Tente de novo." };
+  if (error) return falha("estoque.registrarProducao", error, { aviso: "Não foi possível registrar. Tente de novo." });
   revalidatePath("/admin/estoque");
   redirect("/admin/estoque?producao=ok");
 }
@@ -31,7 +32,7 @@ export async function registrarAjuste(produtoId: string, _prev: EstadoEstoque, f
   if (!r.ok) return { erros: r.erros };
   const db = await createServerSupabase();
   const { error } = await db.from("movimentos_estoque").insert({ ...r.data, tipo: "ajuste" });
-  if (error) return { aviso: "Não foi possível ajustar. Tente de novo." };
+  if (error) return falha("estoque.registrarAjuste", error, { aviso: "Não foi possível ajustar. Tente de novo." });
   revalidatePath(`/admin/estoque/${produtoId}`);
   revalidatePath("/admin/estoque");
   return { ok: true };

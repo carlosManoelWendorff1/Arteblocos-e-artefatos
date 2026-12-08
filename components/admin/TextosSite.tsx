@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useTransition } from "react";
+import { useActionState, useId, useState, useTransition } from "react";
 import {
   adicionarPergunta,
   type EstadoTexto,
@@ -73,6 +73,14 @@ export function FormCategoria({ categoria }: { categoria: Categoria }) {
 function ItemPergunta({ p, n, total }: { p: PerguntaFrequente; n: number; total: number }) {
   const [estado, acao, pendente] = useActionState(salvarPergunta.bind(null, p.id), {});
   const [mexendo, iniciar] = useTransition();
+  const [erroMexer, setErroMexer] = useState<string | null>(null);
+  // Subir, descer e tirar mostram o erro se não salvar (antes o resultado era ignorado).
+  const mexer = (acaoMexer: () => Promise<EstadoTexto>) =>
+    iniciar(async () => {
+      setErroMexer(null);
+      const r = await acaoMexer();
+      if (r.erro) setErroMexer(r.erro);
+    });
   return (
     <li className="flex flex-col gap-2 border-t border-borda pt-4 first:border-0 first:pt-0">
       <form action={acao} className="flex flex-col gap-2">
@@ -81,17 +89,18 @@ function ItemPergunta({ p, n, total }: { p: PerguntaFrequente; n: number; total:
         <Aviso estado={estado} pendente={pendente} ok="Pergunta salva" />
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={pendente} className={botao}>{pendente ? "Salvando…" : "Salvar"}</button>
-          <button type="button" disabled={mexendo || n === 1} onClick={() => iniciar(async () => void (await moverPergunta(p.id, -1)))} aria-label={`Subir pergunta ${n}`} className="min-h-12 rounded-md border-[1.5px] border-borda px-4 disabled:opacity-40">↑</button>
-          <button type="button" disabled={mexendo || n === total} onClick={() => iniciar(async () => void (await moverPergunta(p.id, 1)))} aria-label={`Descer pergunta ${n}`} className="min-h-12 rounded-md border-[1.5px] border-borda px-4 disabled:opacity-40">↓</button>
+          <button type="button" disabled={mexendo || n === 1} onClick={() => mexer(() => moverPergunta(p.id, -1))} aria-label={`Subir pergunta ${n}`} className="min-h-12 rounded-md border-[1.5px] border-borda px-4 disabled:opacity-40">↑</button>
+          <button type="button" disabled={mexendo || n === total} onClick={() => mexer(() => moverPergunta(p.id, 1))} aria-label={`Descer pergunta ${n}`} className="min-h-12 rounded-md border-[1.5px] border-borda px-4 disabled:opacity-40">↓</button>
           <button
             type="button"
             disabled={mexendo}
-            onClick={() => confirm("Tirar esta pergunta do site?") && iniciar(async () => void (await removerPergunta(p.id)))}
+            onClick={() => confirm("Tirar esta pergunta do site?") && mexer(() => removerPergunta(p.id))}
             className="min-h-12 px-3 font-medium text-alerta disabled:opacity-40"
           >
             Tirar
           </button>
         </div>
+        {erroMexer && <p role="alert" className="font-medium text-alerta">{erroMexer}</p>}
       </form>
     </li>
   );

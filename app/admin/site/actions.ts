@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { TAG_CATALOGO } from "@/lib/data/catalogo";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { falha } from "@/lib/log";
 
 export type EstadoTexto = { ok?: boolean; erro?: string };
 
@@ -22,7 +23,7 @@ export async function salvarHistoria(_prev: EstadoTexto, fd: FormData): Promise<
   if (sobre.length > LIMITE) return { erro: `Use no máximo ${LIMITE} letras.` };
   const db = await createServerSupabase();
   const { error } = await db.from("config_empresa").update({ sobre: sobre || null }).eq("id", 1);
-  if (error) return falhou;
+  if (error) return falha("site.salvarHistoria", error, falhou);
   publicado();
   return { ok: true };
 }
@@ -33,7 +34,7 @@ export async function salvarTextoCategoria(id: string, _prev: EstadoTexto, fd: F
   if (descricao.length > LIMITE) return { erro: `Use no máximo ${LIMITE} letras.` };
   const db = await createServerSupabase();
   const { error } = await db.from("categorias").update({ descricao: descricao || null }).eq("id", id);
-  if (error) return falhou;
+  if (error) return falha("site.salvarTextoCategoria", error, falhou);
   publicado();
   return { ok: true };
 }
@@ -53,7 +54,7 @@ export async function adicionarPergunta(_prev: EstadoTexto, fd: FormData): Promi
   const db = await createServerSupabase();
   const { data: ultima } = await db.from("perguntas_frequentes").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
   const { error } = await db.from("perguntas_frequentes").insert({ ...p, ordem: (ultima?.ordem ?? 0) + 1 });
-  if (error) return falhou;
+  if (error) return falha("site.adicionarPergunta", error, falhou);
   publicado();
   return { ok: true };
 }
@@ -64,7 +65,7 @@ export async function salvarPergunta(id: string, _prev: EstadoTexto, fd: FormDat
   if ("erro" in p) return p;
   const db = await createServerSupabase();
   const { error } = await db.from("perguntas_frequentes").update(p).eq("id", id);
-  if (error) return falhou;
+  if (error) return falha("site.salvarPergunta", error, falhou);
   publicado();
   return { ok: true };
 }
@@ -73,7 +74,7 @@ export async function removerPergunta(id: string): Promise<EstadoTexto> {
   await exigirUsuario("/admin/site");
   const db = await createServerSupabase();
   const { error } = await db.from("perguntas_frequentes").delete().eq("id", id);
-  if (error) return falhou;
+  if (error) return falha("site.removerPergunta", error, falhou);
   publicado();
   return {};
 }
@@ -83,14 +84,15 @@ export async function moverPergunta(id: string, direcao: -1 | 1): Promise<Estado
   await exigirUsuario("/admin/site");
   const db = await createServerSupabase();
   const { data, error } = await db.from("perguntas_frequentes").select("id, ordem").order("ordem").order("criado_em");
-  if (error || !data) return falhou;
+  if (error || !data) return falha("site.moverPergunta", error, falhou);
   const i = data.findIndex((p) => p.id === id);
   const j = i + direcao;
   if (i < 0 || j < 0 || j >= data.length) return {};
   const lista = [...data];
   [lista[i], lista[j]] = [lista[j], lista[i]];
   const resultados = await Promise.all(lista.map((p, ordem) => db.from("perguntas_frequentes").update({ ordem }).eq("id", p.id)));
-  if (resultados.some((r) => r.error)) return falhou;
+  const erroOrdem = resultados.find((r) => r.error)?.error;
+  if (erroOrdem) return falha("site.moverPergunta", erroOrdem, falhou);
   publicado();
   return {};
 }
