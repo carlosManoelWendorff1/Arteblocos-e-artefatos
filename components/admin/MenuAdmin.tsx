@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeConfig, IconeInicio, IconeMais, IconeProdutos } from "./Icones";
+import { IconeClientes, IconeConfig, IconeEstoque, IconeInicio, IconeMais, IconeProdutos, IconeVendas } from "./Icones";
 
-// Fase 1: só os itens que já existem. Vendas, Produção e Clientes entram nas próximas fases.
 const lateral = [
   { href: "/admin", rotulo: "Início", Icone: IconeInicio },
+  { href: "/admin/vendas", rotulo: "Vendas", Icone: IconeVendas },
+  { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
+  { href: "/admin/clientes", rotulo: "Clientes", Icone: IconeClientes },
   { href: "/admin/configuracoes", rotulo: "Configurações", Icone: IconeConfig },
 ];
 const inferior = [
   { href: "/admin", rotulo: "Início", Icone: IconeInicio },
+  { href: "/admin/vendas", rotulo: "Vendas", Icone: IconeVendas },
+  { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
-  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes"] },
+  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes", "/admin/clientes", "/admin/cadastros"] },
 ];
 
 function ativo(pathname: string, href: string, tambem: string[] = []) {
@@ -50,7 +54,7 @@ export function MenuInferior() {
   return (
     <nav
       aria-label="Menu inferior"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {inferior.map(({ href, rotulo, Icone, tambem }) => {
         const atual = ativo(pathname, href, tambem);

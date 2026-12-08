@@ -1,0 +1,62 @@
+# Backup diário do banco e dos arquivos de PRODUÇÃO.
+# O arquivo é criptografado antes de subir: este repositório é público e qualquer
+# pessoa com conta no GitHub poderia baixar um artefato sem criptografia.
+name: Backup diário
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 3h da manhã em São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Copiar banco e arquivos
+    runs-on: ubuntu-24.04
+    environment: producao
+    env:
+      SUPABASE_DB_URL: ${{ secrets.PROD_SUPABASE_DB_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.PROD_SUPABASE_SECRET_KEY }}
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+    steps:
+      - name: Conferir os segredos
+        run: |
+          falta=0
+          for nome in SUPABASE_DB_URL NEXT_PUBLIC_SUPABASE_URL SUPABASE_SECRET_KEY BACKUP_SENHA; do
+            if [ -z "${!nome}" ]; then echo "::error::Falta preencher o segredo do ambiente producao para $nome (veja docs/backup.md)"; falta=1; fi
+          done
+          exit $falta
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Copiar o banco
+        run: node scripts/dump-banco.mjs backup
+
+      - name: Copiar fotos e PDFs das notas
+        run: node scripts/backup-storage.mjs backup/storage
+
+      - name: Compactar e criptografar
+        run: |
+          arquivo="backup-$(date +%F).tar.gz.gpg"
+          tar czf - -C backup . | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 -o "$arquivo" 3<<< "$BACKUP_SENHA"
+          rm -rf backup
+          echo "ARQUIVO=$arquivo" >> "$GITHUB_ENV"
+          ls -lh "$arquivo"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARQUIVO }}
+          path: ${{ env.ARQUIVO }}
+          retention-days: 30
+          if-no-files-found: error

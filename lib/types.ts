@@ -51,3 +51,72 @@ export type ProdutoAdmin = Omit<ProdutoPublico, "fotoPrincipal"> & {
   categoria_nome: string | null;
   fotoPrincipal: FotoProduto | null;
 };
+
+export type TipoMovimento = "producao" | "venda" | "ajuste" | "cancelamento";
+
+export type Cliente = {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  cpf_cnpj: string | null;
+  endereco: string | null;
+  observacao: string | null;
+  criado_em: string;
+  atualizado_em: string;
+};
+
+export type FormaPagamento = { id: string; nome: string; ativo: boolean; ordem: number };
+export type ContaRecebimento = { id: string; nome: string; ativo: boolean; ordem: number };
+
+export type Venda = {
+  id: string;
+  data: string;
+  cliente_id: string | null;
+  total_produtos: number;
+  frete_cobrado: boolean;
+  frete_valor: number;
+  total: number;
+  forma_pagamento_id: string | null;
+  parcelas: number;
+  valor_pago: number;
+  conta_id: string | null;
+  pago: boolean;
+  nota_emitida: boolean;
+  nota_pdf_caminho: string | null;
+  entregue: boolean;
+  observacao: string | null;
+  cancelada: boolean;
+  cancelada_em: string | null;
+  criado_em: string;
+  atualizado_em: string;
+};
+
+export type VendaItem = {
+  id: string;
+  venda_id: string;
+  produto_id: string;
+  quantidade: number;
+  valor_unitario: number;
+  custo_unitario_snapshot: number | null;
+};
+
+export type MovimentoEstoque = {
+  id: string;
+  produto_id: string;
+  tipo: TipoMovimento;
+  quantidade: number;
+  producao_id: string | null;
+  venda_id: string | null;
+  motivo: string | null;
+  data: string;
+  criado_em: string;
+};
+
+export type EstoqueProduto = {
+  produto_id: string;
+  nome: string;
+  slug: string;
+  estoque_minimo: number;
+  visivel_site: boolean;
+  quantidade: number;
+};

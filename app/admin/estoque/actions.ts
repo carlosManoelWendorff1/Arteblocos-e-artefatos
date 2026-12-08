@@ -1,0 +1,38 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { exigirUsuario } from "@/lib/supabase/admin-guard";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { parseAjusteForm, parseProducaoForm } from "@/lib/validation/movimento";
+
+export type EstadoEstoque = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
+
+export async function registrarProducao(_prev: EstadoEstoque, fd: FormData): Promise<EstadoEstoque> {
+  await exigirUsuario("/admin/estoque/producao");
+  const r = parseProducaoForm(fd);
+  if (!r.ok) return { erros: r.erros };
+  const db = await createServerSupabase();
+  const { error } = await db.rpc("registrar_producao", {
+    p_data: r.data.data,
+    p_betonadas: r.data.betonadas,
+    p_observacao: r.data.observacao,
+    p_itens: r.data.itens,
+  });
+  if (error) return { aviso: "Não foi possível registrar. Tente de novo." };
+  revalidatePath("/admin/estoque");
+  redirect("/admin/estoque?producao=ok");
+}
+
+export async function registrarAjuste(produtoId: string, _prev: EstadoEstoque, fd: FormData): Promise<EstadoEstoque> {
+  await exigirUsuario(`/admin/estoque/${produtoId}`);
+  fd.set("produto_id", produtoId);
+  const r = parseAjusteForm(fd);
+  if (!r.ok) return { erros: r.erros };
+  const db = await createServerSupabase();
+  const { error } = await db.from("movimentos_estoque").insert({ ...r.data, tipo: "ajuste" });
+  if (error) return { aviso: "Não foi possível ajustar. Tente de novo." };
+  revalidatePath(`/admin/estoque/${produtoId}`);
+  revalidatePath("/admin/estoque");
+  return { ok: true };
+}

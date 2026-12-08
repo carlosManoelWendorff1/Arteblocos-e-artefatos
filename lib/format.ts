@@ -15,3 +15,10 @@ export function formatarPeso(kg?: number | null): string | null {
 export function resumoCard(p: Medidas & { peso_kg?: number | null }): string {
   return [formatarMedidas(p), formatarPeso(p.peso_kg)].filter(Boolean).join(" · ");
 }
+
+const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** 1250.5 → 'R$ 1.250,50' (com espaço comum, para copiar e colar sem surpresas). */
+export function formatarReais(v: number): string {
+  return reais.format(v).replace(/\s/g, " ");
+}

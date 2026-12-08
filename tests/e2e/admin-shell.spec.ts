@@ -1,13 +1,14 @@
+import ExcelJS from "exceljs";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
 
 test.describe("casca do admin", () => {
-  test("no celular, menu inferior com Início, Produtos e Mais", async ({ page }) => {
+  test("no celular, menu inferior com Início, Vendas, Estoque, Produtos e Mais", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await entrar(page);
     const menu = page.getByRole("navigation", { name: "Menu inferior" });
     await expect(menu).toBeVisible();
-    for (const item of ["Início", "Produtos", "Mais"]) {
+    for (const item of ["Início", "Vendas", "Estoque", "Produtos", "Mais"]) {
       await expect(menu.getByRole("link", { name: item })).toBeVisible();
     }
     await expect(page.getByRole("navigation", { name: "Menu lateral" })).toBeHidden();
@@ -34,5 +35,32 @@ test.describe("casca do admin", () => {
     await page.getByRole("navigation", { name: "Menu inferior" }).getByRole("link", { name: "Mais" }).click();
     await expect(page.getByRole("link", { name: /Configurações/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  });
+});
+
+test.describe("exportar planilha", () => {
+  test("sem sessão dá 401", async ({ request }) => {
+    const r = await request.get("/admin/exportar", { maxRedirects: 0 });
+    expect(r.status()).toBe(401);
+  });
+
+  test("Exportar planilha baixa um arquivo .xlsx", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await entrar(page, "/admin/mais");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: /Exportar planilha/ }).filter({ visible: true }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^arteblocos-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(await download.path());
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações"]);
+    expect(wb.getWorksheet("Produtos")!.rowCount).toBeGreaterThan(1);
+  });
+
+  test("menu lateral tem Exportar planilha", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await entrar(page);
+    await expect(page.getByRole("link", { name: /Exportar planilha/ }).filter({ visible: true })).toHaveAttribute("href", "/admin/exportar");
   });
 });

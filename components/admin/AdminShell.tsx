@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sair } from "@/app/entrar/actions";
 import { Logo } from "@/components/brand/Logo";
-import { IconeSair, IconeSite } from "./Icones";
+import { IconePlanilha, IconeSair, IconeSite } from "./Icones";
 import { MenuInferior, MenuLateral } from "./MenuAdmin";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -15,6 +15,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="mt-auto flex flex-col gap-1">
           <a href="/" target="_blank" rel="noopener" className="flex min-h-12 items-center gap-3 rounded-md px-4 text-verde-claro hover:bg-white/10">
             <IconeSite className="h-5 w-5" /> Ver o site
+          </a>
+          <a href="/admin/exportar" download className="flex min-h-12 items-center gap-3 rounded-md px-4 text-verde-claro hover:bg-white/10">
+            <IconePlanilha className="h-5 w-5" /> Exportar planilha
           </a>
           <form action={sair}>
             <button type="submit" className="flex min-h-12 w-full items-center gap-3 rounded-md px-4 text-verde-claro hover:bg-white/10">

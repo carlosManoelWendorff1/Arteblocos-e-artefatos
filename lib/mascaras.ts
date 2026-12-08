@@ -1,0 +1,70 @@
+/** Máscaras de digitação: recebem o que a pessoa digitou e devolvem só o que é permitido, já formatado. */
+
+export type Mascara = "inteiro" | "decimal" | "dinheiro" | "telefone" | "cpf-cnpj" | "cnpj";
+
+const digitos = (v: string) => v.replace(/\D/g, "");
+
+export function mascaraInteiro(v: string): string {
+  return digitos(v);
+}
+
+/** Dígitos e uma vírgula (ponto vira vírgula), com no máximo `casas` casas decimais. */
+export function mascaraDecimal(v: string, casas = 2): string {
+  const limpo = v.replace(/\./g, ",").replace(/[^\d,]/g, "");
+  const i = limpo.indexOf(",");
+  if (i === -1) return limpo;
+  const inteiro = limpo.slice(0, i) || "0";
+  const decimal = limpo.slice(i + 1).replace(/,/g, "").slice(0, casas);
+  return `${inteiro},${decimal}`;
+}
+
+export function mascaraTelefone(v: string): string {
+  let todos = digitos(v);
+  if (todos.length > 11 && todos.startsWith("55")) todos = todos.slice(2);
+  const d = todos.slice(0, 11);
+  if (d.length === 0) return "";
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const resto = d.slice(2);
+  if (d.length < 10) return `(${ddd}) ${resto}`;
+  const corte = d.length === 11 ? 5 : 4;
+  return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
+
+function formatarCpf(d: string): string {
+  return d
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+}
+
+export function mascaraCnpj(v: string): string {
+  const d = digitos(v).slice(0, 14);
+  return d
+    .replace(/^(\d{2})(\d)/, "$1.$2")
+    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1/$2")
+    .replace(/(\d{4})(\d{1,2})$/, "$1-$2");
+}
+
+export function mascaraCpfCnpj(v: string): string {
+  const d = digitos(v).slice(0, 14);
+  return d.length <= 11 ? formatarCpf(d) : mascaraCnpj(d);
+}
+
+export function aplicarMascara(mascara: Mascara, v: string): string {
+  switch (mascara) {
+    case "inteiro":
+      return mascaraInteiro(v);
+    case "decimal":
+      return mascaraDecimal(v, 3);
+    case "dinheiro":
+      return mascaraDecimal(v, 2);
+    case "telefone":
+      return mascaraTelefone(v);
+    case "cpf-cnpj":
+      return mascaraCpfCnpj(v);
+    case "cnpj":
+      return mascaraCnpj(v);
+  }
+}

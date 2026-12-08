@@ -3,6 +3,8 @@ import { EmpresaForm } from "@/components/admin/EmpresaForm";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buscarEmpresa } from "@/lib/data/consultas-catalogo";
+import type { ContaRecebimento, FormaPagamento } from "@/lib/types";
+import { Cadastro } from "./cadastros";
 
 export const instant = false;
 
@@ -10,12 +12,35 @@ export default async function Configuracoes() {
   await exigirUsuario("/admin/configuracoes");
   // Lê direto do banco (sem cache) para mostrar sempre o valor atual.
   const db = await createServerSupabase();
-  const empresa = await buscarEmpresa(db);
+  const [empresa, formas, contas] = await Promise.all([
+    buscarEmpresa(db),
+    db.from("formas_pagamento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
+    db.from("contas_recebimento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
+  ]);
+  if (formas.error || contas.error) throw new Error("Não foi possível ler as formas de pagamento e contas");
   return (
     <>
-      <CabecalhoPagina titulo="Configurações" subtitulo="Dados que aparecem no site" />
+      <CabecalhoPagina titulo="Configurações" subtitulo="Dados do site, formas de pagamento e contas" />
       <ConteudoAdmin>
         <EmpresaForm empresa={empresa} produtoExemplo="Pisante 40×40" />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Cadastro
+            tabela="formas_pagamento"
+            titulo="Formas de pagamento"
+            rotuloNovo="Nova forma de pagamento"
+            botaoNovo="Adicionar forma"
+            feminino
+            opcoes={(formas.data ?? []) as FormaPagamento[]}
+          />
+          <Cadastro
+            tabela="contas_recebimento"
+            titulo="Contas que recebem"
+            rotuloNovo="Nova conta"
+            botaoNovo="Adicionar conta"
+            feminino
+            opcoes={(contas.data ?? []) as ContaRecebimento[]}
+          />
+        </div>
       </ConteudoAdmin>
     </>
   );
