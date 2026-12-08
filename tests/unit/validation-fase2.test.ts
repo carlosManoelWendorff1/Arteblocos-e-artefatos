@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseClienteForm } from "@/lib/validation/cliente";
-import { parseAjusteForm } from "@/lib/validation/movimento";
+import { parseAjusteForm, parseProducaoForm } from "@/lib/validation/movimento";
 import { parseVendaForm } from "@/lib/validation/venda";
 
 function form(campos: Record<string, string | string[]>): FormData {
@@ -114,5 +114,47 @@ describe("parseAjusteForm", () => {
     expect(r).toEqual({ ok: true, data: { produto_id: P1, quantidade: -2, motivo: "Quebra" } });
     const r2 = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "3", motivo: "Outro", motivo_outro: "Achei no pátio" }));
     expect(r2).toEqual({ ok: true, data: { produto_id: P1, quantidade: 3, motivo: "Achei no pátio" } });
+  });
+});
+
+describe("parseAjusteForm — direção", () => {
+  it("sem direção escolhida", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, quantidade: "2", motivo: "Quebra" }));
+    expect(!r.ok && r.erros.direcao).toBe("Escolha se entrou ou saiu");
+  });
+});
+
+describe("parseProducaoForm", () => {
+  it("sem produtos", () => {
+    const r = parseProducaoForm(form({ data: "2026-12-08" }));
+    expect(!r.ok && r.erros.itens).toBe("Escolha pelo menos um produto");
+  });
+
+  it("quantidade zero", () => {
+    const r = parseProducaoForm(form({ data: "2026-12-08", item_produto: [P1], item_qtd: ["0"] }));
+    expect(!r.ok && r.erros["itens.0.quantidade"]).toBe("Quantidade mínima é 1");
+  });
+
+  it("betonadas inválidas", () => {
+    const r = parseProducaoForm(form({ data: "2026-12-08", item_produto: [P1], item_qtd: ["2"], betonadas: "0" }));
+    expect(!r.ok && r.erros.betonadas).toBe("Informe um número maior que zero");
+  });
+
+  it("lê produtos, betonadas e observação", () => {
+    const r = parseProducaoForm(
+      form({ data: "2026-12-08", item_produto: [P1, P2], item_qtd: ["12", "3"], betonadas: "2", observacao: " manhã " }),
+    );
+    expect(r).toEqual({
+      ok: true,
+      data: {
+        data: "2026-12-08",
+        betonadas: 2,
+        observacao: "manhã",
+        itens: [
+          { produto_id: P1, quantidade: 12 },
+          { produto_id: P2, quantidade: 3 },
+        ],
+      },
+    });
   });
 });
