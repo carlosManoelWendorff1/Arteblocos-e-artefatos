@@ -44,10 +44,4 @@ export async function obterEmpresa() {
   return buscarEmpresa(createPublicSupabase());
 }
 
-/** URL pública de uma foto no bucket (o bucket é público; só a gravação é protegida). */
-export function urlFoto(caminho: string): string {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/fotos-produtos/${caminho
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/")}`;
-}
+export { urlFoto } from "@/lib/fotos";

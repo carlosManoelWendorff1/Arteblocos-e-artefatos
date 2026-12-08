@@ -10,7 +10,13 @@ const jost = Jost({
   style: ["normal", "italic"],
 });
 
+// Na Vercel usa o domínio de produção; localmente, o servidor de desenvolvimento.
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "arteblocos e artefatos — produção artesanal", template: "%s — arteblocos e artefatos" },
   description:
     "Peças de concreto feitas à mão em Jaraguá do Sul/SC: pisantes, bancos, capas de muro, vasos e blocos. Fale com a gente pelo WhatsApp.",

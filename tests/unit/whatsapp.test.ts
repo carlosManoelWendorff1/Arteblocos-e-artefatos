@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkWhatsApp, normalizarTelefoneBR } from "@/lib/whatsapp";
+import { formatarTelefone, linkWhatsApp, normalizarTelefoneBR } from "@/lib/whatsapp";
 
 describe("normalizarTelefoneBR", () => {
   it("aceita telefone com máscara", () => {
@@ -42,4 +42,11 @@ describe("linkWhatsApp", () => {
   it("retorna null com telefone inválido", () => {
     expect(linkWhatsApp({ telefone: "abc", mensagemBase: "x" })).toBeNull();
   });
+});
+
+describe("formatarTelefone", () => {
+  it("celular com 9 dígitos", () => expect(formatarTelefone("47999266767")).toBe("(47) 99926-6767"));
+  it("fixo com 8 dígitos", () => expect(formatarTelefone("4733701234")).toBe("(47) 3370-1234"));
+  it("aceita com 55 e máscara", () => expect(formatarTelefone("+55 (47) 99926-6767")).toBe("(47) 99926-6767"));
+  it("inválido devolve como veio", () => expect(formatarTelefone("123")).toBe("123"));
 });

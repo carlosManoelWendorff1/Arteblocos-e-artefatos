@@ -22,3 +22,14 @@ export function linkWhatsApp({ telefone, mensagemBase, produto }: LinkOpts): str
       : `${base}.`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
+
+/** "(47) 99926-6767" para mostrar na tela. Se não for um telefone válido, devolve o texto original. */
+export function formatarTelefone(raw: string): string {
+  const numero = normalizarTelefoneBR(raw);
+  if (!numero) return raw;
+  const d = numero.slice(2);
+  const ddd = d.slice(0, 2);
+  const resto = d.slice(2);
+  const corte = resto.length - 4;
+  return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
