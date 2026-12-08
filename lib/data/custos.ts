@@ -89,3 +89,43 @@ export async function buscarTracos(db: SupabaseClient): Promise<TracoComCusto[]>
     };
   });
 }
+
+export type ProdutoDoTraco = { id: string; nome: string; preco_sugerido: number | null; custo_por_peca: number | null };
+export type TracoDetalhe = TracoComCusto & { itens: { insumo_id: string; quantidade: number }[]; produtos: ProdutoDoTraco[] };
+/** Produto com a massa de uma peça (massa por peça, ou o peso), para o assistente de rendimento. */
+export type ProdutoMassa = { id: string; nome: string; kg: number | null };
+
+export async function buscarTraco(db: SupabaseClient, id: string): Promise<TracoDetalhe | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [traco, custo, itens, produtos] = await Promise.all([
+    db.from("tracos").select(COLUNAS_TRACO).eq("id", id).maybeSingle(),
+    db.from("custo_tracos").select("custo_betonada, massa_aproveitada_kg, custo_por_kg").eq("traco_id", id).maybeSingle(),
+    db.from("traco_itens").select("insumo_id, quantidade").eq("traco_id", id),
+    db.from("produtos").select("id, nome, preco_sugerido").eq("traco_id", id).order("nome"),
+  ]);
+  if (traco.error || custo.error || itens.error || produtos.error) throw new Error("Não foi possível ler o traço");
+  if (!traco.data) return null;
+  const ids = (produtos.data ?? []).map((p) => p.id as string);
+  const custos = ids.length ? await db.from("custo_produtos").select("produto_id, custo_por_peca").in("produto_id", ids) : { data: [], error: null };
+  if (custos.error) throw new Error("Não foi possível ler os custos");
+  const custoDe = new Map((custos.data ?? []).map((c) => [c.produto_id as string, num(c.custo_por_peca)]));
+  return {
+    ...normalizarTraco(traco.data),
+    custo_betonada: Number(custo.data?.custo_betonada ?? 0),
+    massa_aproveitada_kg: Number(custo.data?.massa_aproveitada_kg ?? 0),
+    custo_por_kg: Number(custo.data?.custo_por_kg ?? 0),
+    itens: (itens.data ?? []).map((i) => ({ insumo_id: i.insumo_id as string, quantidade: Number(i.quantidade) })),
+    produtos: (produtos.data ?? []).map((p) => ({
+      id: p.id as string,
+      nome: p.nome as string,
+      preco_sugerido: num(p.preco_sugerido),
+      custo_por_peca: custoDe.get(p.id as string) ?? null,
+    })),
+  };
+}
+
+export async function buscarProdutosMassa(db: SupabaseClient): Promise<ProdutoMassa[]> {
+  const { data, error } = await db.from("produtos").select("id, nome, peso_kg, kg_massa_por_peca").order("nome");
+  if (error) throw new Error(`Não foi possível ler os produtos: ${error.message}`);
+  return (data ?? []).map((p) => ({ id: p.id as string, nome: p.nome as string, kg: num(p.kg_massa_por_peca) ?? num(p.peso_kg) }));
+}

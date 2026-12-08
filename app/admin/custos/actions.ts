@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { parseInsumoForm } from "@/lib/validation/custos";
+import { parseInsumoForm, parseTracoForm } from "@/lib/validation/custos";
 
 export type EstadoCusto = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -37,6 +37,28 @@ export async function alternarInsumo(id: string, ativo: boolean): Promise<{ erro
   await exigirUsuario(`/admin/custos/insumos/${id}`);
   const db = await createServerSupabase();
   const { error } = await db.from("insumos").update({ ativo }).eq("id", id);
+  if (error) return { erro: "Não foi possível salvar. Tente de novo." };
+  revalidarCustos();
+  return {};
+}
+
+export async function salvarTraco(id: string | null, _prev: EstadoCusto, fd: FormData): Promise<EstadoCusto> {
+  await exigirUsuario(id ? `/admin/custos/tracos/${id}` : "/admin/custos/tracos/novo");
+  const r = parseTracoForm(fd);
+  if (!r.ok) return { erros: r.erros };
+  const db = await createServerSupabase();
+  const { data: novoId, error } = await db.rpc("salvar_traco", { p_id: id, p_traco: r.data.traco, p_itens: r.data.itens });
+  if (error?.code === "23505") return { erros: { nome: "Já existe um traço com esse nome" } };
+  if (error) return { aviso: "Não foi possível salvar o traço. Tente de novo." };
+  revalidarCustos();
+  if (id) return { ok: true };
+  redirect(`/admin/custos/tracos/${novoId}?salvo=1`);
+}
+
+export async function alternarTraco(id: string, ativo: boolean): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/custos/tracos/${id}`);
+  const db = await createServerSupabase();
+  const { error } = await db.from("tracos").update({ ativo }).eq("id", id);
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   revalidarCustos();
   return {};
