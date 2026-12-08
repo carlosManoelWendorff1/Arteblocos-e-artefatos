@@ -23,6 +23,10 @@ export async function proxy(request: NextRequest) {
   // Renova a sessão e confere a assinatura do token.
   const { data } = await supabase.auth.getClaims();
 
+  // Downloads (planilha, PDF da nota) respondem 401 em vez de mandar para a tela de entrar.
+  if (!data?.claims && (request.nextUrl.pathname === "/admin/exportar" || request.nextUrl.pathname.endsWith("/nota"))) {
+    return new NextResponse("Entre no sistema para baixar este arquivo.", { status: 401 });
+  }
   if (!data?.claims && request.nextUrl.pathname.startsWith("/admin")) {
     const destino = request.nextUrl.clone();
     destino.pathname = "/entrar";

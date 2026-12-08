@@ -1,0 +1,118 @@
+import ExcelJS from "exceljs";
+
+export type LinhaVendaPlanilha = {
+  id: string;
+  data: string;
+  cliente: string | null;
+  total_produtos: number;
+  frete_valor: number;
+  total: number;
+  forma: string | null;
+  parcelas: number;
+  valor_pago: number;
+  conta: string | null;
+  pago: boolean;
+  nota_emitida: boolean;
+  entregue: boolean;
+  cancelada: boolean;
+  observacao: string | null;
+};
+
+export type DadosPlanilha = {
+  vendas: LinhaVendaPlanilha[];
+  itens: { venda_id: string; data: string; produto: string; quantidade: number; valor_unitario: number }[];
+  clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; endereco: string | null; observacao: string | null }[];
+  produtos: { nome: string; categoria: string | null; preco_sugerido: number | null; estoque_minimo: number; visivel_site: boolean }[];
+  estoque: { nome: string; quantidade: number; estoque_minimo: number }[];
+  movimentos: { data: string; produto: string; tipo: string; quantidade: number; motivo: string | null }[];
+};
+
+const REAIS = '"R$" #,##0.00';
+const DATA = "dd/mm/yyyy";
+
+type Coluna<T> = { titulo: string; valor: (l: T) => unknown; tipo?: "reais" | "data"; largura?: number };
+
+/** '2026-12-08' → Date em UTC meia-noite (o Excel mostra o dia certo, sem fuso). */
+const comoData = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+const simNao = (v: boolean) => (v ? "Sim" : "Não");
+
+function aba<T>(wb: ExcelJS.Workbook, nome: string, colunas: Coluna<T>[], linhas: T[]) {
+  const ws = wb.addWorksheet(nome, { views: [{ state: "frozen", ySplit: 1 }] });
+  ws.columns = colunas.map((c) => ({
+    header: c.titulo,
+    width: c.largura ?? Math.max(12, c.titulo.length + 4),
+    style: c.tipo === "reais" ? { numFmt: REAIS } : c.tipo === "data" ? { numFmt: DATA } : {},
+  }));
+  ws.getRow(1).font = { bold: true };
+  for (const l of linhas) {
+    ws.addRow(colunas.map((c) => {
+      const v = c.valor(l);
+      return c.tipo === "data" && typeof v === "string" ? comoData(v) : v;
+    }));
+  }
+}
+
+/** Planilha com tudo, para a família abrir no Excel ou no Google Planilhas. */
+export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "arteblocos e artefatos";
+
+  aba(wb, "Vendas", [
+    { titulo: "Data", valor: (v) => v.data, tipo: "data" },
+    { titulo: "Cliente", valor: (v) => v.cliente ?? "Avulso", largura: 28 },
+    { titulo: "Produtos", valor: (v) => v.total_produtos, tipo: "reais" },
+    { titulo: "Frete", valor: (v) => v.frete_valor, tipo: "reais" },
+    { titulo: "Total", valor: (v) => v.total, tipo: "reais" },
+    { titulo: "Forma de pagamento", valor: (v) => v.forma ?? "" },
+    { titulo: "Parcelas", valor: (v) => v.parcelas },
+    { titulo: "Valor pago", valor: (v) => v.valor_pago, tipo: "reais" },
+    { titulo: "Conta", valor: (v) => v.conta ?? "" },
+    { titulo: "Pago", valor: (v) => simNao(v.pago) },
+    { titulo: "Nota emitida", valor: (v) => simNao(v.nota_emitida) },
+    { titulo: "Entregue", valor: (v) => simNao(v.entregue) },
+    { titulo: "Cancelada", valor: (v) => simNao(v.cancelada) },
+    { titulo: "Observação", valor: (v) => v.observacao ?? "", largura: 40 },
+    { titulo: "Código da venda", valor: (v) => v.id, largura: 38 },
+  ], d.vendas);
+
+  aba(wb, "Itens vendidos", [
+    { titulo: "Data", valor: (i) => i.data, tipo: "data" },
+    { titulo: "Produto", valor: (i) => i.produto, largura: 30 },
+    { titulo: "Quantidade", valor: (i) => i.quantidade },
+    { titulo: "Valor por peça", valor: (i) => i.valor_unitario, tipo: "reais" },
+    { titulo: "Subtotal", valor: (i) => Math.round(i.quantidade * i.valor_unitario * 100) / 100, tipo: "reais" },
+    { titulo: "Código da venda", valor: (i) => i.venda_id, largura: 38 },
+  ], d.itens);
+
+  aba(wb, "Clientes", [
+    { titulo: "Nome", valor: (c) => c.nome, largura: 30 },
+    { titulo: "Telefone", valor: (c) => c.telefone ?? "" },
+    { titulo: "CPF/CNPJ", valor: (c) => c.cpf_cnpj ?? "", largura: 18 },
+    { titulo: "Endereço", valor: (c) => c.endereco ?? "", largura: 40 },
+    { titulo: "Observação", valor: (c) => c.observacao ?? "", largura: 40 },
+  ], d.clientes);
+
+  aba(wb, "Produtos", [
+    { titulo: "Nome", valor: (p) => p.nome, largura: 30 },
+    { titulo: "Categoria", valor: (p) => p.categoria ?? "" },
+    { titulo: "Preço sugerido", valor: (p) => p.preco_sugerido, tipo: "reais" },
+    { titulo: "Estoque mínimo", valor: (p) => p.estoque_minimo },
+    { titulo: "No site", valor: (p) => simNao(p.visivel_site) },
+  ], d.produtos);
+
+  aba(wb, "Estoque", [
+    { titulo: "Produto", valor: (e) => e.nome, largura: 30 },
+    { titulo: "Quantidade", valor: (e) => e.quantidade },
+    { titulo: "Estoque mínimo", valor: (e) => e.estoque_minimo },
+  ], d.estoque);
+
+  aba(wb, "Movimentações", [
+    { titulo: "Data", valor: (m) => m.data, tipo: "data" },
+    { titulo: "Produto", valor: (m) => m.produto, largura: 30 },
+    { titulo: "Tipo", valor: (m) => m.tipo },
+    { titulo: "Quantidade", valor: (m) => m.quantidade },
+    { titulo: "Motivo", valor: (m) => m.motivo ?? "", largura: 30 },
+  ], d.movimentos);
+
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
