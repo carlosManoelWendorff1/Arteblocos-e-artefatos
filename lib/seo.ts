@@ -89,5 +89,15 @@ export function jsonLdPerguntas(perguntas: { pergunta: string; resposta: string 
   };
 }
 
-/** JSON para <script type="application/ld+json">, sem deixar "<" fechar a tag. */
-export const jsonLdSeguro = (dados: unknown) => JSON.stringify(dados).replace(/</g, "\u003c");
+/**
+ * JSON para colocar dentro de <script type="application/ld+json">.
+ * Escapa <, > e & (senão um texto com "</script>" fecharia a tag e rodaria código no site)
+ * e os separadores de linha U+2028/U+2029.
+ */
+export const jsonLdSeguro = (dados: unknown) =>
+  JSON.stringify(dados)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");

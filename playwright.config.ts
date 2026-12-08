@@ -10,7 +10,14 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
-  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", locale: "pt-BR" },
+  use: {
+    baseURL: "http://localhost:3000",
+    locale: "pt-BR",
+    // No CI os artefatos ficam públicos: trace grava a senha digitada e os cookies de sessão.
+    // Lá fica só a captura de tela da falha; o trace continua disponível rodando local.
+    trace: process.env.CI ? "off" : "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   projects: [
     { name: "celular", use: { ...devices["Pixel 7"], browserName: "chromium" } },
   ],

@@ -91,3 +91,20 @@ describe("dados estruturados", () => {
     ]);
   });
 });
+
+describe("jsonLdSeguro", () => {
+  it("não deixa texto fechar a tag <script>", async () => {
+    const { jsonLdSeguro } = await import("@/lib/seo");
+    const saida = jsonLdSeguro({ resposta: "</script><script>alert(1)</script> & <!--" });
+    expect(saida).not.toMatch(/[<>&]/);
+    expect(JSON.parse(saida)).toEqual({ resposta: "</script><script>alert(1)</script> & <!--" });
+  });
+  it("escapa separadores de linha que quebram JavaScript antigo", async () => {
+    const { jsonLdSeguro } = await import("@/lib/seo");
+    const ls = String.fromCharCode(0x2028);
+    const ps = String.fromCharCode(0x2029);
+    const saida = jsonLdSeguro({ a: `x${ls}y${ps}z` });
+    expect(saida.includes(ls) || saida.includes(ps)).toBe(false);
+    expect(JSON.parse(saida)).toEqual({ a: `x${ls}y${ps}z` });
+  });
+});

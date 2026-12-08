@@ -1,10 +1,11 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { situacaoEquipe } from "./equipe";
 import { createServerSupabase } from "./server";
 
 export const AVISO_SEM_ACESSO = "Esta conta não tem acesso ao sistema. Peça para alguém da equipe liberar o seu acesso.";
 
-export type UsuarioAtual = { id: string; email: string; nome: string; isAdmin: boolean };
+export type UsuarioAtual = { id: string; email: string; nome: string };
 
 /**
  * Garante que há alguém logado e que essa pessoa é da equipe; senão manda para /entrar.
@@ -16,15 +17,14 @@ export async function exigirUsuario(volta = "/admin"): Promise<UsuarioAtual> {
   const claims = data?.claims;
   if (!claims?.sub) redirect(`/entrar?volta=${encodeURIComponent(volta)}`);
 
-  const { data: perfil } = await supabase.from("perfis").select("nome, is_admin, equipe").eq("id", claims.sub).maybeSingle();
-  if (!perfil?.equipe) redirect("/entrar?aviso=sem-acesso");
+  const situacao = await situacaoEquipe(supabase);
+  // Falha do banco não é falta de acesso: mostra a tela de erro ("Tentar de novo") em vez de mandar embora.
+  if (situacao === "erro") throw new Error("Não foi possível conferir o seu acesso agora. Tente de novo.");
+  if (situacao === "fora") redirect("/entrar?aviso=sem-acesso");
 
-  return {
-    id: claims.sub,
-    email: String(claims.email ?? ""),
-    nome: perfil.nome || String(claims.email ?? "").split("@")[0],
-    isAdmin: perfil.is_admin,
-  };
+  const { data: perfil } = await supabase.from("perfis").select("nome").eq("id", claims.sub).maybeSingle();
+  const email = String(claims.email ?? "");
+  return { id: claims.sub, email, nome: perfil?.nome || email.split("@")[0] };
 }
 
 /** Só aceita voltar para páginas do admin (evita redirecionar para sites externos). */
