@@ -68,7 +68,8 @@ Fonte: pasta `design choices/`.
 - **Tipografia:** o documento cita "fonte com serifa", mas o logotipo usa uma sans-serif condensada e muito pesada (nome) e uma sans-serif leve em itálico espaçado (slogan). **Seguir o que o logotipo usa.** Identificar as fontes no `.ai` original; se não for possível, usar equivalentes do Google Fonts (decisão do builder).
 - **Ícone:** o monograma "a b f" — usar como favicon e ícone do app instalado (PWA).
 - **Logos disponíveis:** PNGs `Logotipo Arteblocos Artefatos-01..07`, `.ai` e `.pdf` vetoriais.
-- O design das telas será feito primeiro no **Figma** (conectado), criado por Claude a partir desta especificação, revisado e aprovado pelo filho antes da implementação. Ainda não existe arquivo Figma. *Decisão minha.*
+- Telas desenhadas no Figma (arquivo "Arteblocos e Artefatos — Site e Admin") e aprovadas pelo usuário. Como o plano gratuito do Figma limita a integração, a referência de design passa a viver no repositório (`docs/design/`: tokens + PNGs exportados das telas), e o refinamento visual é feito no próprio site, com preview no navegador.
+- **Fontes escolhidas:** Teko (títulos — a mais próxima do logotipo) e Jost (texto e slogan), via Google Fonts.
 
 ## 6. Parte pública — Catálogo
 
