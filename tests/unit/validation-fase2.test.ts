@@ -48,6 +48,11 @@ describe("parseVendaForm", () => {
     expect(r2.ok && r2.data.frete_valor === 50).toBe(true);
   });
 
+  it("venda paga tem valor pago igual ao total, mesmo se o campo veio desatualizado", () => {
+    const r = parseVendaForm(form({ ...base, pago: "on", valor_pago: "60" }));
+    expect(r.ok && r.data.valor_pago).toBe(95);
+  });
+
   it("lê marcações e campos opcionais", () => {
     const r = parseVendaForm(
       form({ ...base, pago: "on", entregue: "on", nota_emitida: "on", parcelas: "3", valor_pago: "95", cliente_id: P1, observacao: " oi " }),

@@ -114,7 +114,15 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
   });
   const total = totalDigitado === null ? sugerido : lerReais(totalDigitado);
   const diferenca = Math.round((sugerido - total) * 100) / 100;
-  const falta = aReceber({ total, valorPago: lerReais(valorPago), pago });
+  // "Já está pago" quer dizer pago tudo: o valor pago é sempre o total (o servidor confere de novo).
+  const valorPagoTela = pago ? dinheiro(total) : valorPago;
+  const falta = aReceber({ total, valorPago: lerReais(valorPagoTela), pago });
+  // Total calculado quando a pessoa digitou o total final. Se os produtos ou o frete mudarem
+  // depois, o desconto/acréscimo muda sem ela perceber: avisa para conferir.
+  const [sugeridoAoDigitar, setSugeridoAoDigitar] = useState<number | null>(() =>
+    venda ? totalSugerido({ itens: venda.itens, freteCobrado: venda.frete_cobrado, freteValor: venda.frete_valor }) : null,
+  );
+  const totalDesatualizado = totalDigitado !== null && sugeridoAoDigitar !== null && Math.abs(sugeridoAoDigitar - sugerido) > 0.004;
 
   function alternarProduto(id: string) {
     if (itens.some((i) => i.produto_id === id)) {
@@ -206,7 +214,10 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
             name="total"
             inputMode="decimal"
             value={totalDigitado ?? dinheiro(sugerido)}
-            onChange={(ev) => setTotalDigitado(mascaraDecimal(ev.target.value))}
+            onChange={(ev) => {
+              setTotalDigitado(mascaraDecimal(ev.target.value));
+              setSugeridoAoDigitar(sugerido);
+            }}
             onBlur={(ev) => {
               const v = normalizarDecimal(ev.target.value);
               if (v !== ev.target.value) setTotalDigitado(v);
@@ -215,12 +226,24 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
           />
           <Erro texto={e.total} />
         </div>
+        {totalDesatualizado && (
+          <p role="alert" className="rounded-md bg-alerta/10 px-3 py-2 font-medium text-alerta">
+            Os produtos ou o frete mudaram depois que você digitou o total. Confira o total final.
+          </p>
+        )}
         {totalDigitado !== null && diferenca !== 0 && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="rounded-md bg-terracota/15 px-3 py-2 font-medium text-terracota-escuro">
               {diferenca > 0 ? `Desconto de ${formatarReais(diferenca)}` : `Acréscimo de ${formatarReais(-diferenca)}`}
             </p>
-            <button type="button" onClick={() => setTotalDigitado(null)} className="min-h-10 font-medium text-verde underline">
+            <button
+              type="button"
+              onClick={() => {
+                setTotalDigitado(null);
+                setSugeridoAoDigitar(null);
+              }}
+              className="min-h-10 font-medium text-verde underline"
+            >
               Usar o total calculado
             </button>
           </div>
@@ -261,9 +284,9 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
           checked={pago}
           onChange={(v) => {
             setPago(v);
-            if (v) setValorPago(dinheiro(total));
-            else {
-              const resto = valorPagoAoDesmarcar({ valorPago: lerReais(valorPago), total });
+            // Ao desligar, o valor que estava na tela era o total: volta a zero (valorPagoAoDesmarcar).
+            if (!v) {
+              const resto = valorPagoAoDesmarcar({ valorPago: lerReais(valorPagoTela), total });
               setValorPago(resto > 0 ? dinheiro(resto) : "");
             }
           }}
@@ -272,7 +295,19 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={ids.pago} className={rotulo}>Valor pago</label>
-            <input id={ids.pago} name="valor_pago" inputMode="decimal" placeholder="0,00" value={valorPago} onChange={(ev) => setValorPago(mascaraDecimal(ev.target.value))} onBlur={(ev) => setValorPago(normalizarDecimal(ev.target.value))} className={campo} />
+            <input
+              id={ids.pago}
+              name="valor_pago"
+              inputMode="decimal"
+              placeholder="0,00"
+              value={valorPagoTela}
+              readOnly={pago}
+              aria-describedby={pago ? `${ids.pago}-dica` : undefined}
+              onChange={(ev) => setValorPago(mascaraDecimal(ev.target.value))}
+              onBlur={(ev) => !pago && setValorPago(normalizarDecimal(ev.target.value))}
+              className={`${campo} read-only:bg-fundo read-only:text-texto-suave`}
+            />
+            {pago && <p id={`${ids.pago}-dica`} className="text-[14px] text-texto-suave">Igual ao total, porque está pago.</p>}
             <Erro texto={e.valor_pago} />
           </div>
           <div className="flex flex-col gap-1.5">

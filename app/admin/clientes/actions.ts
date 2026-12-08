@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Cliente } from "@/lib/types";
 import { parseClienteForm } from "@/lib/validation/cliente";
 import { falha } from "@/lib/log";
+import { AVISO_SUMIU, nadaMudou } from "@/lib/supabase/linhas";
 
 export type EstadoCliente = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -19,8 +20,9 @@ export async function salvarCliente(id: string | null, _prev: EstadoCliente, fd:
 
   const db = await createServerSupabase();
   if (id) {
-    const { error } = await db.from("clientes").update(r.data).eq("id", id);
+    const { data: mudou, error } = await db.from("clientes").update(r.data).eq("id", id).select("id");
     if (error) return falha("clientes.salvarCliente", error, { aviso: "Não foi possível salvar. Tente de novo." });
+    if (nadaMudou(mudou)) return { aviso: AVISO_SUMIU };
     revalidatePath(`/admin/clientes/${id}`);
     return { ok: true };
   }

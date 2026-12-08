@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Cliente, ContaRecebimento, EstoqueProduto, FormaPagamento, FotoProduto, MovimentoEstoque, Venda, VendaItem } from "@/lib/types";
 import { aReceber } from "@/lib/vendas/calculo";
 import { escolherFotoPrincipal } from "./consultas-catalogo";
+import { lerTudo } from "./paginar";
 
 const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em";
 
@@ -18,17 +19,16 @@ export function termoBusca(busca?: string): string {
 }
 
 export async function buscarClientes(db: SupabaseClient, busca?: string): Promise<Cliente[]> {
-  let q = db.from("clientes").select(COLUNAS_CLIENTE).order("nome").order("id");
   const termo = termoBusca(busca);
-  if (termo) {
-    const digitos = termo.replace(/\D/g, "");
-    q = digitos.length >= 3
+  const digitos = termo.replace(/\D/g, "");
+  const consulta = () => {
+    const q = db.from("clientes").select(COLUNAS_CLIENTE).order("nome").order("id");
+    if (!termo) return q;
+    return digitos.length >= 3
       ? q.or(`nome.ilike.%${termo}%,telefone.ilike.%${digitos}%,cpf_cnpj.ilike.%${digitos}%`)
       : q.ilike("nome", `%${termo}%`);
-  }
-  const { data, error } = await q;
-  falhou(error, "os clientes");
-  return (data ?? []) as Cliente[];
+  };
+  return (await lerTudo((de, ate) => consulta().range(de, ate), "os clientes")) as Cliente[];
 }
 
 export async function buscarCliente(db: SupabaseClient, id: string): Promise<ClienteDetalhe | null> {
@@ -37,16 +37,21 @@ export async function buscarCliente(db: SupabaseClient, id: string): Promise<Cli
   if (error?.code === "22P02") return null;
   falhou(error, "o cliente");
   if (!data) return null;
-  const { data: vendas, error: e2 } = await db
-    .from("vendas")
-    .select("id, data, total, cancelada")
-    .eq("cliente_id", id)
-    .order("data", { ascending: false })
-    .order("criado_em", { ascending: false });
-  falhou(e2, "as vendas do cliente");
+  const vendas = await lerTudo(
+    (de, ate) =>
+      db
+        .from("vendas")
+        .select("id, data, total, cancelada")
+        .eq("cliente_id", id)
+        .order("data", { ascending: false })
+        .order("criado_em", { ascending: false })
+        .order("id")
+        .range(de, ate),
+    "as vendas do cliente",
+  );
   return {
     ...(data as Cliente),
-    vendas: ((vendas ?? []) as VendaResumo[]).map((v) => ({ ...v, total: Number(v.total) })),
+    vendas: (vendas as VendaResumo[]).map((v) => ({ ...v, total: Number(v.total) })),
   };
 }
 
@@ -60,13 +65,12 @@ export function estoqueBaixo(p: Pick<EstoqueProduto, "quantidade" | "estoque_min
 }
 
 export async function buscarEstoque(db: SupabaseClient, { soBaixo = false }: { soBaixo?: boolean } = {}): Promise<EstoqueComFoto[]> {
-  const { data, error } = await db
-    .from("estoque_atual")
-    .select("produto_id, nome, slug, estoque_minimo, visivel_site, quantidade")
-    .order("nome")
-    .order("produto_id");
-  falhou(error, "o estoque");
-  let linhas = ((data ?? []) as EstoqueProduto[]).map((l) => ({ ...l, quantidade: Number(l.quantidade) }));
+  const data = await lerTudo(
+    (de, ate) =>
+      db.from("estoque_atual").select("produto_id, nome, slug, estoque_minimo, visivel_site, quantidade").order("nome").order("produto_id").range(de, ate),
+    "o estoque",
+  );
+  let linhas = (data as EstoqueProduto[]).map((l) => ({ ...l, quantidade: Number(l.quantidade) }));
   if (soBaixo) linhas = linhas.filter(estoqueBaixo);
   if (linhas.length === 0) return [];
   const { data: fotos, error: e2 } = await db.from("produto_fotos").select(COLUNAS_FOTO).in("produto_id", linhas.map((l) => l.produto_id));
@@ -190,24 +194,27 @@ export async function buscarVendas(
   db: SupabaseClient,
   { mes, clienteId, filtro, canceladas = false }: { mes?: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean },
 ): Promise<VendaLista[]> {
-  let q = db
-    .from("vendas")
-    .select("id, data, total, valor_pago, pago, nota_emitida, entregue, cancelada, cliente_id, clientes(nome)")
-    .order("data", { ascending: false })
-    .order("criado_em", { ascending: false });
-  if (mes) {
-    const [inicio, fim] = intervaloDoMes(mes);
-    q = q.gte("data", inicio).lt("data", fim);
-  }
-  if (!canceladas) q = q.eq("cancelada", false);
-  if (clienteId) q = q.eq("cliente_id", clienteId);
-  if (filtro === "sem-nota") q = q.eq("nota_emitida", false);
-  if (filtro === "nao-entregue") q = q.eq("entregue", false);
-  if (filtro === "a-receber") q = q.eq("pago", false);
-  const { data, error } = await q;
-  falhou(error, "as vendas");
+  const consulta = (de: number, ate: number) => {
+    let q = db
+      .from("vendas")
+      .select("id, data, total, valor_pago, pago, nota_emitida, entregue, cancelada, cliente_id, clientes(nome)")
+      .order("data", { ascending: false })
+      .order("criado_em", { ascending: false })
+      .order("id");
+    if (mes) {
+      const [inicio, fim] = intervaloDoMes(mes);
+      q = q.gte("data", inicio).lt("data", fim);
+    }
+    if (!canceladas) q = q.eq("cancelada", false);
+    if (clienteId) q = q.eq("cliente_id", clienteId);
+    if (filtro === "sem-nota") q = q.eq("nota_emitida", false);
+    if (filtro === "nao-entregue") q = q.eq("entregue", false);
+    if (filtro === "a-receber") q = q.eq("pago", false);
+    return q.range(de, ate);
+  };
+  const data = await lerTudo(consulta, "as vendas");
   type Linha = Omit<VendaLista, "cliente_nome"> & { clientes: { nome: string } | null };
-  const lista = ((data ?? []) as unknown as Linha[]).map(({ clientes, ...v }) => ({
+  const lista = (data as unknown as Linha[]).map(({ clientes, ...v }) => ({
     ...normalizarVenda(v),
     cliente_nome: clientes?.nome ?? null,
   }));
@@ -228,21 +235,22 @@ export async function contarPendencias(db: SupabaseClient): Promise<Pendencias> 
   const [semNota, naoEntregue, abertas, estoque] = await Promise.all([
     contar("nota_emitida"),
     contar("entregue"),
-    db.from("vendas").select("total, valor_pago").eq("cancelada", false).eq("pago", false),
-    db.from("estoque_atual").select("quantidade, estoque_minimo"),
+    lerTudo(
+      (de, ate) => db.from("vendas").select("total, valor_pago").eq("cancelada", false).eq("pago", false).order("id").range(de, ate),
+      "as vendas a receber",
+    ),
+    lerTudo((de, ate) => db.from("estoque_atual").select("quantidade, estoque_minimo").order("produto_id").range(de, ate), "o estoque"),
   ]);
   falhou(semNota.error, "as vendas sem nota");
   falhou(naoEntregue.error, "as vendas não entregues");
-  falhou(abertas.error, "as vendas a receber");
-  falhou(estoque.error, "o estoque");
 
-  const faltas = (abertas.data ?? [])
+  const faltas = abertas
     .map((v) => aReceber({ total: Number(v.total), valorPago: Number(v.valor_pago), pago: false }))
     .filter((f) => f > 0);
   return {
     semNota: semNota.count ?? 0,
     naoEntregue: naoEntregue.count ?? 0,
     aReceber: { quantidade: faltas.length, valor: Math.round(faltas.reduce((s, f) => s + f, 0) * 100) / 100 },
-    estoqueBaixo: (estoque.data ?? []).filter((e) => estoqueBaixo({ quantidade: Number(e.quantidade), estoque_minimo: e.estoque_minimo })).length,
+    estoqueBaixo: estoque.filter((e) => estoqueBaixo({ quantidade: Number(e.quantidade), estoque_minimo: e.estoque_minimo })).length,
   };
 }

@@ -5,6 +5,7 @@ import { TAG_CATALOGO } from "@/lib/data/catalogo";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { falha } from "@/lib/log";
+import { AVISO_SUMIU, nadaMudou } from "@/lib/supabase/linhas";
 
 export type EstadoTexto = { ok?: boolean; erro?: string };
 
@@ -22,8 +23,9 @@ export async function salvarHistoria(_prev: EstadoTexto, fd: FormData): Promise<
   const sobre = limpo(fd, "sobre");
   if (sobre.length > LIMITE) return { erro: `Use no máximo ${LIMITE} letras.` };
   const db = await createServerSupabase();
-  const { error } = await db.from("config_empresa").update({ sobre: sobre || null }).eq("id", 1);
+  const { data: mudou, error } = await db.from("config_empresa").update({ sobre: sobre || null }).eq("id", 1).select("id");
   if (error) return falha("site.salvarHistoria", error, falhou);
+  if (nadaMudou(mudou)) return { erro: AVISO_SUMIU };
   publicado();
   return { ok: true };
 }
@@ -33,8 +35,9 @@ export async function salvarTextoCategoria(id: string, _prev: EstadoTexto, fd: F
   const descricao = limpo(fd, "descricao");
   if (descricao.length > LIMITE) return { erro: `Use no máximo ${LIMITE} letras.` };
   const db = await createServerSupabase();
-  const { error } = await db.from("categorias").update({ descricao: descricao || null }).eq("id", id);
+  const { data: mudou, error } = await db.from("categorias").update({ descricao: descricao || null }).eq("id", id).select("id");
   if (error) return falha("site.salvarTextoCategoria", error, falhou);
+  if (nadaMudou(mudou)) return { erro: AVISO_SUMIU };
   publicado();
   return { ok: true };
 }
@@ -64,8 +67,9 @@ export async function salvarPergunta(id: string, _prev: EstadoTexto, fd: FormDat
   const p = lerPergunta(fd);
   if ("erro" in p) return p;
   const db = await createServerSupabase();
-  const { error } = await db.from("perguntas_frequentes").update(p).eq("id", id);
+  const { data: mudou, error } = await db.from("perguntas_frequentes").update(p).eq("id", id).select("id");
   if (error) return falha("site.salvarPergunta", error, falhou);
+  if (nadaMudou(mudou)) return { erro: AVISO_SUMIU };
   publicado();
   return { ok: true };
 }

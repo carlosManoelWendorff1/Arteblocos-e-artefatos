@@ -38,6 +38,22 @@ const dados = {
 const coluna = (ws: ExcelJS.Worksheet, titulo: string) => (ws.getRow(1).values as unknown[]).indexOf(titulo);
 
 describe("montarPlanilha", () => {
+  it("itens de venda cancelada não entram em Itens vendidos (somar a coluna não conta como receita)", async () => {
+    const cancelada = { ...dados.vendas[0], id: "v2", cancelada: true };
+    const buffer = await montarPlanilha({
+      ...dados,
+      vendas: [...dados.vendas, cancelada],
+      itens: [...dados.itens, { ...dados.itens[0], venda_id: "v2", quantidade: 9 }],
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+    const itens = wb.getWorksheet("Itens vendidos")!;
+    expect(itens.actualRowCount).toBe(2);
+    expect(itens.getRow(2).getCell(coluna(itens, "Código da venda")).value).toBe("v1");
+    // A venda cancelada continua na aba Vendas, marcada como cancelada.
+    expect(wb.getWorksheet("Vendas")!.actualRowCount).toBe(3);
+  });
+
   it("abas da fase 3 vêm no fim, com custo e margem nos produtos", async () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await montarPlanilha(dados)) as unknown as ArrayBuffer);

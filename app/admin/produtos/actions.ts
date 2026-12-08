@@ -10,6 +10,8 @@ import type { Categoria } from "@/lib/types";
 import { parseCustoProduto } from "@/lib/validation/custos";
 import { parseProdutoForm } from "@/lib/validation/produto";
 import { falha } from "@/lib/log";
+import { removerArquivo } from "@/lib/supabase/arquivos";
+import { AVISO_SUMIU, nadaMudou } from "@/lib/supabase/linhas";
 
 export type EstadoProduto = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -34,7 +36,7 @@ export async function salvarProduto(id: string | null, _prev: EstadoProduto, fd:
   const produto = id ? dados : { ...dados, slug: await slugLivre("produtos", r.data.nome) };
   const db = await createServerSupabase();
   const { data: produtoId, error } = await db.rpc("salvar_produto", { p_id: id, p_produto: produto, p_itens: itens });
-  if (error) return falha("produtos.salvarProduto", error, { aviso: "Não foi possível salvar. Tente de novo." });
+  if (error) return falha("produtos.salvarProduto", error, { aviso: error.code === "P0002" ? AVISO_SUMIU : "Não foi possível salvar. Tente de novo." });
   updateTag(TAG_CATALOGO);
   revalidatePath("/admin/custos", "layout");
   if (id) return { ok: true };
@@ -113,7 +115,7 @@ export async function registrarFoto(
     altura: Math.round(foto.h),
   });
   if (error) {
-    await db.storage.from("fotos-produtos").remove([foto.caminho]);
+    await removerArquivo("fotos-produtos", foto.caminho, "produtos.registrarFoto");
     return falha("produtos.registrarFoto", error, { erro: "Não foi possível salvar a foto. Tente de novo." });
   }
   updateTag(TAG_CATALOGO);
@@ -125,10 +127,13 @@ export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
   const db = await createServerSupabase();
   const { data: foto } = await db.from("produto_fotos").select("caminho").eq("id", fotoId).maybeSingle();
   if (!foto) return {};
-  const { error } = await db.from("produto_fotos").delete().eq("id", fotoId);
+  const { data: apagou, error } = await db.from("produto_fotos").delete().eq("id", fotoId).select("id");
   if (error) return falha("produtos.removerFoto", error, { erro: "Não foi possível remover a foto." });
-  // Se o arquivo não sair do Storage, a foto já não aparece em lugar nenhum; não vale travar a mãe por isso.
-  await db.storage.from("fotos-produtos").remove([foto.caminho]);
+  // A foto existia (lida acima) e nada foi apagado: o banco recusou. Não dizer que deu certo.
+  if (nadaMudou(apagou)) return { erro: "Não foi possível remover a foto. Recarregue a página e tente de novo." };
+  // Se o arquivo não sair do Storage, a foto já não aparece em lugar nenhum; não vale travar a mãe
+  // por isso, mas fica no log para limpar depois.
+  await removerArquivo("fotos-produtos", foto.caminho, "produtos.removerFoto");
   updateTag(TAG_CATALOGO);
   return {};
 }

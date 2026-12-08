@@ -62,7 +62,9 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
   const frete_cobrado = marcado(fd, "frete_cobrado");
   const frete_valor = frete_cobrado ? valor(texto(fd, "frete_valor"), erros, "frete_valor") : 0;
   const total = valor(texto(fd, "total"), erros, "total");
-  const valor_pago = valor(texto(fd, "valor_pago"), erros, "valor_pago");
+  const pago = marcado(fd, "pago");
+  // "Já está pago" quer dizer pago tudo: o valor pago é o total, mesmo que o campo tenha vindo velho.
+  const valor_pago = pago ? total : valor(texto(fd, "valor_pago"), erros, "valor_pago");
 
   const parcelasBruto = texto(fd, "parcelas");
   const parcelas = parcelasBruto ? Number(parcelasBruto) : 1;
@@ -81,7 +83,7 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
       parcelas,
       valor_pago,
       conta_id: textoOuNull(fd, "conta_id"),
-      pago: marcado(fd, "pago"),
+      pago,
       nota_emitida: marcado(fd, "nota_emitida"),
       entregue: marcado(fd, "entregue"),
       observacao: textoOuNull(fd, "observacao"),

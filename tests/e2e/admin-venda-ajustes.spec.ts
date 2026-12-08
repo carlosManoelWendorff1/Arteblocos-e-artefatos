@@ -19,6 +19,26 @@ test.describe("admin — ajustes da venda", () => {
     await db().from("contas_recebimento").delete().like("nome", "Teste E2E Conta%");
   });
 
+  test("com \"Já está pago\" ligado, o valor pago acompanha o total", async ({ page }) => {
+    await entrar(page, "/admin/vendas/nova");
+    await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
+    await page.getByRole("switch", { name: "Já está pago" }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Mais uma peça de Pisante 40×40" }).filter({ visible: true }).click();
+    const total = await page.getByRole("textbox", { name: "Total final" }).filter({ visible: true }).inputValue();
+    await expect(page.getByRole("textbox", { name: "Valor pago" }).filter({ visible: true })).toHaveValue(total);
+  });
+
+  test("mexer nos produtos depois de digitar o total avisa para conferir", async ({ page }) => {
+    await entrar(page, "/admin/vendas/nova");
+    await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
+    await page.getByRole("textbox", { name: "Total final" }).filter({ visible: true }).fill("1,00");
+    await expect(page.getByText(/mudaram depois que você digitou o total/).filter({ visible: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Mais uma peça de Pisante 40×40" }).filter({ visible: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /mudaram depois que você digitou o total/ })).toBeVisible();
+    await page.getByRole("button", { name: "Usar o total calculado" }).filter({ visible: true }).click();
+    await expect(page.getByText(/mudaram depois que você digitou o total/).filter({ visible: true })).toHaveCount(0);
+  });
+
   test("tocar na busca de cliente já mostra a lista", async ({ page }) => {
     await entrar(page, "/admin/vendas/nova");
     await page.getByRole("searchbox", { name: "Buscar cliente" }).filter({ visible: true }).click();

@@ -8,7 +8,7 @@ const fixture = (nome: string) => path.join(__dirname, "fixtures", nome);
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
-const ids = { semNota: "", comNota: "", paraPdf: "", cancelarDepois: "" };
+const ids = { semNota: "", comNota: "", paraPdf: "", cancelarDepois: "", apagarDepois: "" };
 
 async function criarVenda(observacao: string, notaEmitida: boolean): Promise<string> {
   const c = db();
@@ -37,6 +37,7 @@ test.describe("admin — lista de vendas", () => {
     ids.comNota = await criarVenda("Teste E2E lista com nota", true);
     ids.paraPdf = await criarVenda("Teste E2E lista pdf", false);
     ids.cancelarDepois = await criarVenda("Teste E2E lista cancelada por outro", false);
+    ids.apagarDepois = await criarVenda("Teste E2E lista apagada por outro", false);
   });
 
   test.afterAll(async () => {
@@ -113,6 +114,17 @@ test.describe("admin — lista de vendas", () => {
     const { data } = await db().from("vendas").select("nota_emitida").eq("id", ids.paraPdf).single();
     expect(data!.nota_emitida).toBe(false);
     await expect(page.getByRole("switch", { name: "Nota emitida" })).not.toBeChecked();
+  });
+
+  test("PDF de uma venda que sumiu não fica esquecido no armazenamento", async ({ page }) => {
+    await entrar(page, `/admin/vendas/${ids.apagarDepois}`);
+    await expect(page.getByLabel("Anexar PDF da nota")).toBeAttached();
+    const { error } = await db().from("vendas").delete().eq("id", ids.apagarDepois);
+    if (error) throw error;
+    await page.getByLabel("Anexar PDF da nota").setInputFiles(fixture("nota.pdf"));
+    await expect(page.getByText(/não existe mais/).filter({ visible: true })).toBeVisible();
+    const { data } = await db().storage.from("notas").list(ids.apagarDepois);
+    expect(data ?? []).toEqual([]);
   });
 
   test("anexar PDF da nota", async ({ page }) => {

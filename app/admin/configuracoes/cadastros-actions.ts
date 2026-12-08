@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { falha } from "@/lib/log";
+import { AVISO_SUMIU, nadaMudou } from "@/lib/supabase/linhas";
 
 export type TabelaOpcao = "formas_pagamento" | "contas_recebimento" | "unidades_uso";
 const TABELAS: TabelaOpcao[] = ["formas_pagamento", "contas_recebimento", "unidades_uso"];
@@ -25,7 +26,9 @@ export async function salvarOpcao(
   let error;
   let novoId: string | undefined;
   if (id) {
-    ({ error } = await db.from(tabela).update({ nome: limpo, ...extra }).eq("id", id));
+    const r = await db.from(tabela).update({ nome: limpo, ...extra }).eq("id", id).select("id");
+    error = r.error;
+    if (!error && nadaMudou(r.data)) return { erro: AVISO_SUMIU };
   } else {
     const { data: ultima } = await db.from(tabela).select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
     const r = await db.from(tabela).insert({ nome: limpo, ordem: (ultima?.ordem ?? 0) + 1, ...extra }).select("id").single();
@@ -44,8 +47,9 @@ export async function alternarOpcao(tabela: TabelaOpcao, id: string, ativo: bool
   await exigirUsuario("/admin/configuracoes");
   if (!TABELAS.includes(tabela)) return { erro: "Cadastro inválido" };
   const db = await createServerSupabase();
-  const { error } = await db.from(tabela).update({ ativo }).eq("id", id);
+  const { data: mudou, error } = await db.from(tabela).update({ ativo }).eq("id", id).select("id");
   if (error) return falha("cadastros.alternarOpcao", error, { erro: "Não foi possível salvar. Tente de novo." });
+  if (nadaMudou(mudou)) return { erro: AVISO_SUMIU };
   revalidatePath("/admin/configuracoes");
   revalidatePath("/admin/custos", "layout");
   return {};
