@@ -45,6 +45,19 @@ com data anterior à última.
 Os segredos `DEV_SUPABASE_SECRET_KEY`, `E2E_EMAIL` e `E2E_SENHA` não são mais usados pelo CI
 (os testes rodam no banco local) e podem ser apagados do GitHub.
 
+5. Proteger o login no painel do Supabase de **produção** (o `supabase/config.jsonc` só vale
+   para o banco local; o painel é que manda na produção):
+   - *Authentication → Sign In / Providers → Email*: senha com **no mínimo 12 caracteres** e
+     exigência de **minúsculas, maiúsculas e números** (igual ao banco local).
+   - *Authentication → Attack Protection*: ligar a **proteção contra senhas vazadas**
+     (confere a senha numa lista de senhas já vazadas; só existe nos planos pagos) e, se
+     quiser mais uma barreira contra robôs, o **CAPTCHA** (Cloudflare Turnstile — aí o
+     formulário de `/entrar` precisa mostrar o desafio; peça essa mudança no código antes).
+   - *Authentication → Rate Limits*: conferir o limite de tentativas de login por IP
+     (o padrão já freia tentativas em massa).
+   - Recomendado: ligar a **verificação em duas etapas (MFA/TOTP)** para a conta de admin.
+   - "Allow new users to sign up" fica **desligado**: só o admin entra.
+
 ## Rodar os testes no banco local (igual ao CI)
 
 Precisa do Docker Desktop aberto.
