@@ -1,0 +1,88 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { TAG_CATALOGO } from "@/lib/data/catalogo";
+import { slugify, slugUnico } from "@/lib/slug";
+import { exigirUsuario } from "@/lib/supabase/admin-guard";
+import { createServerSupabase } from "@/lib/supabase/server";
+import type { Categoria } from "@/lib/types";
+import { parseProdutoForm } from "@/lib/validation/produto";
+
+export type EstadoProduto = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
+
+async function slugLivre(tabela: "produtos" | "categorias", nome: string): Promise<string> {
+  const db = await createServerSupabase();
+  const base = slugify(nome);
+  const { data, error } = await db.from(tabela).select("slug").like("slug", `${base}%`);
+  if (error) throw new Error(error.message);
+  return slugUnico(base, (data ?? []).map((l) => l.slug as string));
+}
+
+export async function salvarProduto(id: string | null, _prev: EstadoProduto, fd: FormData): Promise<EstadoProduto> {
+  await exigirUsuario(id ? `/admin/produtos/${id}` : "/admin/produtos/novo");
+  const r = parseProdutoForm(fd);
+  if (!r.ok) return { erros: r.erros };
+
+  const db = await createServerSupabase();
+  if (id) {
+    // O slug não muda ao editar: links já enviados pelo WhatsApp continuam funcionando.
+    const { error } = await db.from("produtos").update(r.data).eq("id", id);
+    if (error) return { aviso: "Não foi possível salvar. Tente de novo." };
+    updateTag(TAG_CATALOGO);
+    return { ok: true };
+  }
+
+  const slug = await slugLivre("produtos", r.data.nome);
+  const { data, error } = await db.from("produtos").insert({ ...r.data, slug }).select("id").single();
+  if (error) return { aviso: "Não foi possível salvar. Tente de novo." };
+  updateTag(TAG_CATALOGO);
+  redirect(`/admin/produtos/${data.id}?salvo=1`);
+}
+
+export async function duplicarProduto(id: string): Promise<void> {
+  await exigirUsuario(`/admin/produtos/${id}`);
+  const db = await createServerSupabase();
+  const { data: orig, error } = await db
+    .from("produtos")
+    .select("nome, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, preco_sugerido, estoque_minimo")
+    .eq("id", id)
+    .single();
+  if (error || !orig) throw new Error("Produto não encontrado");
+
+  const nome = `${orig.nome} (cópia)`;
+  const slug = await slugLivre("produtos", nome);
+  // A cópia começa escondida do site, para não aparecer "(cópia)" no catálogo antes de ser ajustada.
+  const { data, error: e2 } = await db
+    .from("produtos")
+    .insert({ ...orig, nome, slug, visivel_site: false, destaque: false })
+    .select("id")
+    .single();
+  if (e2) throw new Error(e2.message);
+  redirect(`/admin/produtos/${data.id}`);
+}
+
+export async function alternarVisivel(id: string, visivel: boolean): Promise<void> {
+  await exigirUsuario("/admin/produtos");
+  const db = await createServerSupabase();
+  const { error } = await db.from("produtos").update({ visivel_site: visivel }).eq("id", id);
+  if (error) throw new Error(error.message);
+  updateTag(TAG_CATALOGO);
+}
+
+export async function criarCategoria(nome: string): Promise<Categoria | { erro: string }> {
+  await exigirUsuario("/admin/produtos");
+  const limpo = nome.trim();
+  if (!limpo) return { erro: "Escreva o nome da categoria" };
+  const db = await createServerSupabase();
+  const { data: ultima } = await db.from("categorias").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+  const slug = await slugLivre("categorias", limpo);
+  const { data, error } = await db
+    .from("categorias")
+    .insert({ nome: limpo, slug, ordem: (ultima?.ordem ?? 0) + 1 })
+    .select("id, nome, slug, ordem")
+    .single();
+  if (error) return { erro: "Não foi possível criar a categoria" };
+  updateTag(TAG_CATALOGO);
+  return data as Categoria;
+}

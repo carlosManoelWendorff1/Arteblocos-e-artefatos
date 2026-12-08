@@ -39,3 +39,12 @@ export type EmpresaConfig = {
   endereco: string | null;
   cnpj: string | null;
 };
+
+/** Produto completo, como o admin vê (inclui preço e estoque mínimo). */
+export type ProdutoAdmin = Omit<ProdutoPublico, "fotoPrincipal"> & {
+  visivel_site: boolean;
+  preco_sugerido: number | null;
+  estoque_minimo: number;
+  categoria_nome: string | null;
+  fotoPrincipal: FotoProduto | null;
+};

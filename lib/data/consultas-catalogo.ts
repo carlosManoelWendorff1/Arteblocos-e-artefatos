@@ -43,7 +43,8 @@ export async function buscarProdutosPublicos(
     .from("produtos_publicos")
     .select(COLUNAS_PRODUTO)
     .order("destaque", { ascending: false })
-    .order("nome");
+    .order("nome")
+    .order("slug"); // desempate estável para nomes iguais
 
   if (opts.categoriaSlug) {
     const { data: cat, error } = await db.from("categorias").select("id").eq("slug", opts.categoriaSlug).maybeSingle();
