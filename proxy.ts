@@ -2,6 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  // Endereço antigo do filtro (/catalogo?categoria=x) → página própria da categoria, sem perder links já enviados.
+  if (request.nextUrl.pathname === "/catalogo") {
+    const categoria = request.nextUrl.searchParams.get("categoria");
+    if (!categoria) return NextResponse.next();
+    const destino = request.nextUrl.clone();
+    destino.pathname = `/catalogo/${encodeURIComponent(categoria)}`;
+    destino.search = "";
+    return NextResponse.redirect(destino, 308);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -37,5 +47,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/catalogo"],
 };

@@ -1,3 +1,4 @@
+import { linkFacebook } from "@/lib/seo";
 import type { EmpresaConfig } from "@/lib/types";
 import { contatosWhatsApp } from "@/lib/whatsapp";
 import { IconeWhatsApp } from "./IconeWhatsApp";
@@ -6,6 +7,7 @@ import { IconeWhatsApp } from "./IconeWhatsApp";
 export function BlocoContato({ empresa }: { empresa: EmpresaConfig }) {
   const contatos = contatosWhatsApp(empresa);
   const instagram = empresa.instagram?.replace(/^@/, "");
+  const facebook = linkFacebook(empresa.facebook);
   const mapa = empresa.endereco
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(empresa.endereco)}`
     : null;
@@ -47,7 +49,18 @@ export function BlocoContato({ empresa }: { empresa: EmpresaConfig }) {
                 </a>
               </li>
             )}
-            {empresa.facebook && <li>Facebook: <span className="font-medium">{empresa.facebook}</span></li>}
+            {empresa.facebook && (
+              <li>
+                Facebook:{" "}
+                {facebook ? (
+                  <a className="font-medium text-terracota-escuro hover:underline" href={facebook} target="_blank" rel="noopener noreferrer">
+                    {/^https?:/i.test(empresa.facebook) ? "nossa página" : empresa.facebook}
+                  </a>
+                ) : (
+                  <span className="font-medium">{empresa.facebook}</span>
+                )}
+              </li>
+            )}
           </ul>
         )}
       </div>
@@ -61,7 +74,7 @@ export function BlocoContato({ empresa }: { empresa: EmpresaConfig }) {
           <div aria-hidden className="textura-marca absolute inset-0 opacity-[0.08]" />
           <span className="relative text-sm text-verde-claro">Onde estamos</span>
           <span className="relative text-lg">{empresa.endereco}</span>
-          <span className="relative mt-2 font-semibold text-terracota-claro group-hover:underline">Abrir no mapa →</span>
+          <span className="relative mt-2 font-semibold text-terracota-claro group-hover:underline">Abrir no mapa</span>
         </a>
       )}
     </div>

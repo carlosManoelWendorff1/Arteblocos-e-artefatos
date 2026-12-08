@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 
-/** Permite "Adicionar à tela inicial": abre direto no admin, como um aplicativo. */
+/** "Adicionar à tela inicial" a partir do site abre o site. O admin tem o próprio (manifest-admin.webmanifest). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "arteblocos e artefatos",
     short_name: "Arteblocos",
-    description: "Cadastro de produtos e vendas da arteblocos e artefatos",
-    start_url: "/admin",
+    description: "Artefatos de cimento feitos à mão em Jaraguá do Sul/SC",
+    start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
     lang: "pt-BR",
     theme_color: "#3F4E41",
     background_color: "#F6F4F0",

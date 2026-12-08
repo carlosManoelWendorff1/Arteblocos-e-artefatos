@@ -73,3 +73,19 @@ describe("leituras públicas do catálogo", () => {
     expect(empresa.mensagem_base.length).toBeGreaterThan(0);
   });
 });
+
+describe("textos do site", () => {
+  it("visitante lê as perguntas frequentes, a história e o texto das categorias", async () => {
+    const perguntas = await visitante.from("perguntas_frequentes").select("pergunta, resposta, ordem");
+    expect(perguntas.error).toBeNull();
+    const empresa = await visitante.from("config_empresa").select("sobre").eq("id", 1).single();
+    expect(empresa.error).toBeNull();
+    const categorias = await visitante.from("categorias").select("slug, descricao");
+    expect(categorias.error).toBeNull();
+  });
+
+  it("visitante não grava perguntas", async () => {
+    const { error } = await visitante.from("perguntas_frequentes").insert({ pergunta: "Teste?", resposta: "Não." });
+    expect(error).not.toBeNull();
+  });
+});

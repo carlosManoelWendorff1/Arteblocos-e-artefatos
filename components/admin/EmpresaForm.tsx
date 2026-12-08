@@ -63,7 +63,7 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="E-mail" name="email" type="email" inputMode="email" defaultValue={empresa.email} error={e.email} />
           <Field label="Instagram" name="instagram" defaultValue={empresa.instagram} placeholder="@arteblocos" />
-          <Field label="Facebook" name="facebook" defaultValue={empresa.facebook} />
+          <Field label="Facebook" name="facebook" defaultValue={empresa.facebook} placeholder="facebook.com/suapagina" dica="Cole o link da página para virar link no site." />
           <Field label="CNPJ" name="cnpj" mascara="cnpj" defaultValue={empresa.cnpj} />
         </div>
         <Field label="Endereço" name="endereco" defaultValue={empresa.endereco} dica="Aparece no rodapé e no mapa do site." />

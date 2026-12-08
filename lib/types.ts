@@ -1,4 +1,6 @@
-export type Categoria = { id: string; nome: string; slug: string; ordem: number };
+export type Categoria = { id: string; nome: string; slug: string; ordem: number; descricao?: string | null };
+
+export type PerguntaFrequente = { id: string; pergunta: string; resposta: string; ordem: number };
 
 export type TipoFoto = "estudio" | "ambiente" | "medidas";
 
@@ -41,6 +43,8 @@ export type EmpresaConfig = {
   facebook: string | null;
   endereco: string | null;
   cnpj: string | null;
+  /** História da família, na página Sobre. Vazio = texto padrão. */
+  sobre: string | null;
 };
 
 /** Produto completo, como o admin vê (inclui preço e estoque mínimo). */

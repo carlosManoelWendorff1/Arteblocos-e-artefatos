@@ -4,6 +4,7 @@ import { createPublicSupabase } from "@/lib/supabase/server";
 import {
   buscarCategorias,
   buscarEmpresa,
+  buscarPerguntas,
   buscarProdutoPublico,
   buscarProdutosPublicos,
 } from "./consultas-catalogo";
@@ -35,6 +36,13 @@ export async function obterProdutoPublico(slug: string) {
   cacheTag(TAG_CATALOGO);
   cacheLife("days");
   return buscarProdutoPublico(createPublicSupabase(), slug);
+}
+
+export async function listarPerguntas() {
+  "use cache";
+  cacheTag(TAG_CATALOGO);
+  cacheLife("days");
+  return buscarPerguntas(createPublicSupabase());
 }
 
 export async function obterEmpresa() {

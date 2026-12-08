@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Teko } from "next/font/google";
+import { NOME_EMPRESA, urlDoSite } from "@/lib/seo";
 import "./globals.css";
 
 const teko = Teko({ variable: "--font-teko", subsets: ["latin"], weight: ["500", "600"] });
@@ -10,16 +11,15 @@ const jost = Jost({
   style: ["normal", "italic"],
 });
 
-// Na Vercel usa o domínio de produção; localmente, o servidor de desenvolvimento.
-const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(urlDoSite()),
   title: { default: "arteblocos e artefatos — produção artesanal", template: "%s — arteblocos e artefatos" },
   description:
     "Peças de concreto feitas à mão em Jaraguá do Sul/SC: pisantes, bancos, capas de muro, vasos e blocos. Fale com a gente pelo WhatsApp.",
+  openGraph: { type: "website", locale: "pt_BR", siteName: NOME_EMPRESA },
+  twitter: { card: "summary_large_image" },
+  // Código do Google Search Console: pôr GOOGLE_SITE_VERIFICATION na Vercel quando o domínio for comprado.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: "#3F4E41" };
