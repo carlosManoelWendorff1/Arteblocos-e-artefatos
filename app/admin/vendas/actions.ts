@@ -28,3 +28,71 @@ export async function salvarVenda(id: string | null, _prev: EstadoVenda, fd: For
   }
   redirect(`/admin/vendas/${novoId}?salvo=1`);
 }
+
+const CAMPOS_MARCAVEIS = ["nota_emitida", "entregue", "pago"] as const;
+type CampoMarcavel = (typeof CAMPOS_MARCAVEIS)[number];
+
+/** Liga/desliga Nota, Entregue ou Pago. Marcar "pago" também registra o valor pago = total. */
+export async function marcarVenda(id: string, campo: CampoMarcavel, valor: boolean): Promise<{ erro?: string }> {
+  await exigirUsuario("/admin/vendas");
+  if (!CAMPOS_MARCAVEIS.includes(campo)) return { erro: "Campo inválido" };
+  const db = await createServerSupabase();
+  let mudanca: Record<string, unknown> = { [campo]: valor };
+  if (campo === "pago" && valor) {
+    const { data, error } = await db.from("vendas").select("total").eq("id", id).single();
+    if (error) return { erro: "Venda não encontrada" };
+    mudanca = { pago: true, valor_pago: data.total };
+  }
+  const { error } = await db.from("vendas").update(mudanca).eq("id", id).eq("cancelada", false);
+  if (error) return { erro: "Não foi possível salvar. Tente de novo." };
+  revalidatePath("/admin/vendas");
+  revalidatePath(`/admin/vendas/${id}`);
+  return {};
+}
+
+export async function cancelarVenda(id: string): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/vendas/${id}`);
+  const db = await createServerSupabase();
+  const { error } = await db.rpc("cancelar_venda", { p_id: id });
+  if (error) return { erro: "Não foi possível cancelar. Tente de novo." };
+  revalidatePath("/admin/vendas");
+  revalidatePath(`/admin/vendas/${id}`);
+  revalidatePath("/admin/estoque");
+  return {};
+}
+
+export async function registrarNotaPdf(vendaId: string, caminho: string): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/vendas/${vendaId}`);
+  // O arquivo tem de estar na pasta da própria venda.
+  if (!new RegExp(`^${vendaId}/[\\w-]+\\.pdf$`).test(caminho)) return { erro: "Caminho inválido" };
+  const db = await createServerSupabase();
+  const { data: antiga } = await db.from("vendas").select("nota_pdf_caminho").eq("id", vendaId).single();
+  const { error } = await db.from("vendas").update({ nota_pdf_caminho: caminho, nota_emitida: true }).eq("id", vendaId);
+  if (error) return { erro: "Não foi possível salvar a nota. Tente de novo." };
+  if (antiga?.nota_pdf_caminho && antiga.nota_pdf_caminho !== caminho) {
+    await db.storage.from("notas").remove([antiga.nota_pdf_caminho]);
+  }
+  revalidatePath(`/admin/vendas/${vendaId}`);
+  return {};
+}
+
+export async function removerNotaPdf(vendaId: string): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/vendas/${vendaId}`);
+  const db = await createServerSupabase();
+  const { data } = await db.from("vendas").select("nota_pdf_caminho").eq("id", vendaId).single();
+  const { error } = await db.from("vendas").update({ nota_pdf_caminho: null }).eq("id", vendaId);
+  if (error) return { erro: "Não foi possível remover. Tente de novo." };
+  if (data?.nota_pdf_caminho) await db.storage.from("notas").remove([data.nota_pdf_caminho]);
+  revalidatePath(`/admin/vendas/${vendaId}`);
+  return {};
+}
+
+/** Link temporário (60 s) para abrir o PDF da nota, que fica num bucket privado. */
+export async function linkNotaPdf(vendaId: string): Promise<string | null> {
+  await exigirUsuario(`/admin/vendas/${vendaId}`);
+  const db = await createServerSupabase();
+  const { data } = await db.from("vendas").select("nota_pdf_caminho").eq("id", vendaId).single();
+  if (!data?.nota_pdf_caminho) return null;
+  const { data: assinado } = await db.storage.from("notas").createSignedUrl(data.nota_pdf_caminho, 60);
+  return assinado?.signedUrl ?? null;
+}

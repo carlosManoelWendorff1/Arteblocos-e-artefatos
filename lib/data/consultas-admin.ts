@@ -171,3 +171,43 @@ export async function buscarOpcoesVenda(db: SupabaseClient): Promise<OpcoesVenda
     contas: (contas.data ?? []) as ContaRecebimento[],
   };
 }
+
+export type FiltroVendas = "sem-nota" | "nao-entregue" | "a-receber";
+export type VendaLista = Pick<
+  Venda,
+  "id" | "data" | "total" | "valor_pago" | "pago" | "nota_emitida" | "entregue" | "cancelada" | "cliente_id"
+> & { cliente_nome: string | null };
+
+/** '2026-12' → ['2026-12-01', '2027-01-01'] (intervalo semiaberto). */
+export function intervaloDoMes(mes: string): [string, string] {
+  const [a, m] = mes.split("-").map(Number);
+  const prox = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`;
+  return [`${mes}-01`, `${prox}-01`];
+}
+
+export async function buscarVendas(
+  db: SupabaseClient,
+  { mes, clienteId, filtro, canceladas = false }: { mes: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean },
+): Promise<VendaLista[]> {
+  const [inicio, fim] = intervaloDoMes(mes);
+  let q = db
+    .from("vendas")
+    .select("id, data, total, valor_pago, pago, nota_emitida, entregue, cancelada, cliente_id, clientes(nome)")
+    .gte("data", inicio)
+    .lt("data", fim)
+    .order("data", { ascending: false })
+    .order("criado_em", { ascending: false });
+  if (!canceladas) q = q.eq("cancelada", false);
+  if (clienteId) q = q.eq("cliente_id", clienteId);
+  if (filtro === "sem-nota") q = q.eq("nota_emitida", false);
+  if (filtro === "nao-entregue") q = q.eq("entregue", false);
+  if (filtro === "a-receber") q = q.eq("pago", false);
+  const { data, error } = await q;
+  falhou(error, "as vendas");
+  type Linha = Omit<VendaLista, "cliente_nome"> & { clientes: { nome: string } | null };
+  const lista = ((data ?? []) as unknown as Linha[]).map(({ clientes, ...v }) => ({
+    ...normalizarVenda(v),
+    cliente_nome: clientes?.nome ?? null,
+  }));
+  return filtro === "a-receber" ? lista.filter((v) => v.total - v.valor_pago > 0.004) : lista;
+}
