@@ -100,3 +100,22 @@ describe("parseEmpresaForm", () => {
     if (!r.ok) expect(r.erros.email).toBe("E-mail inválido");
   });
 });
+
+describe("parseEmpresaForm — segundo WhatsApp", () => {
+  const base = { whatsapp: "47999266767", mensagem_base: "Olá" };
+
+  it("segundo número é opcional", () => {
+    const r = parseEmpresaForm(fd(base));
+    expect(r.ok && r.data.whatsapp_2).toBeNull();
+  });
+
+  it("guarda o segundo número sem o 55 e os nomes", () => {
+    const r = parseEmpresaForm(fd({ ...base, whatsapp_nome: "Vendas", whatsapp_2: "+55 (47) 98888-1111", whatsapp_2_nome: "Fábrica" }));
+    expect(r.ok && r.data).toMatchObject({ whatsapp_nome: "Vendas", whatsapp_2: "47988881111", whatsapp_2_nome: "Fábrica" });
+  });
+
+  it("segundo número inválido", () => {
+    const r = parseEmpresaForm(fd({ ...base, whatsapp_2: "123" }));
+    expect(!r.ok && r.erros.whatsapp_2).toBe("Telefone inválido — use DDD + número");
+  });
+});

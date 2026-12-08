@@ -22,8 +22,21 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
           inputMode="tel"
           defaultValue={formatarTelefone(empresa.whatsapp)}
           error={e.whatsapp}
-          dica="Todos os botões do site abrem conversa com este número."
+          dica="Os botões “Pedir no WhatsApp” do site abrem conversa com este número."
         />
+        <Field label="Nome do contato principal (opcional)" name="whatsapp_nome" defaultValue={empresa.whatsapp_nome} placeholder="Ex.: Vendas" />
+        <div className="grid gap-4 border-t border-borda pt-4 sm:grid-cols-2">
+          <Field
+            label="Segundo WhatsApp (opcional)"
+            name="whatsapp_2"
+            type="tel"
+            inputMode="tel"
+            defaultValue={empresa.whatsapp_2 ? formatarTelefone(empresa.whatsapp_2) : ""}
+            error={e.whatsapp_2}
+            dica="Aparece na página de contato e no rodapé."
+          />
+          <Field label="Nome do segundo contato (opcional)" name="whatsapp_2_nome" defaultValue={empresa.whatsapp_2_nome} placeholder="Ex.: Fábrica" />
+        </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="mensagem_base" className="text-[14px] font-medium text-texto-suave">Mensagem que o cliente envia</label>
           <textarea

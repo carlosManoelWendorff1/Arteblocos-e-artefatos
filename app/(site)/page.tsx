@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Monograma } from "@/components/brand/Monograma";
+import { BlocoContato } from "@/components/site/BlocoContato";
 import { CategoryChips } from "@/components/site/CategoryChips";
 import { FotoOuPlaceholder } from "@/components/site/FotoOuPlaceholder";
 import { GradeProdutos } from "@/components/site/ProductCard";
@@ -8,7 +9,6 @@ import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 import { listarCategorias, listarProdutosPublicos, obterEmpresa } from "@/lib/data/catalogo";
 import type { ProdutoPublico } from "@/lib/types";
-import { formatarTelefone } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: { absolute: "arteblocos e artefatos — produção artesanal" },
@@ -22,9 +22,6 @@ export default async function Inicio() {
     listarCategorias(),
     listarProdutosPublicos({ limite: 8 }),
   ]);
-  const mapa = empresa.endereco
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(empresa.endereco)}`
-    : null;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -85,31 +82,15 @@ export default async function Inicio() {
             Cada peça é moldada, curada e acabada aqui mesmo, por uma empresa de família. Fazemos sob medida e
             entregamos na região. Os preços variam com a quantidade e o frete — chame no WhatsApp e faça seu orçamento.
           </p>
+          <Link href="/sobre" className="mt-1 self-start font-semibold text-terracota-escuro hover:underline">
+            Conheça a nossa história →
+          </Link>
         </div>
       </section>
 
       <section id="contato" className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-5 px-5 py-12">
         <h2 className="font-display text-[40px] leading-none font-semibold text-verde">Fale com a gente</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5">
-            <p className="text-lg">WhatsApp <strong>{formatarTelefone(empresa.whatsapp)}</strong></p>
-            {empresa.email && <p className="text-texto-suave">{empresa.email}</p>}
-            <WhatsAppButton empresa={empresa} rotulo="Chamar no WhatsApp" className="mt-2 self-start" />
-          </div>
-          {mapa && (
-            <a
-              href={mapa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group relative flex min-h-44 flex-col justify-end overflow-hidden rounded-lg bg-verde p-5 text-superficie"
-            >
-              <div aria-hidden className="textura-marca absolute inset-0 opacity-[0.08]" />
-              <span className="relative text-sm text-verde-claro">Onde estamos</span>
-              <span className="relative text-lg">{empresa.endereco}</span>
-              <span className="relative mt-2 font-semibold text-terracota-claro group-hover:underline">Abrir no mapa →</span>
-            </a>
-          )}
-        </div>
+        <BlocoContato empresa={empresa} />
       </section>
 
       <WhatsAppFab empresa={empresa} />

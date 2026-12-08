@@ -32,6 +32,9 @@ export type ProdutoPublicoDetalhe = ProdutoPublico & { fotos: FotoProduto[]; cat
 
 export type EmpresaConfig = {
   whatsapp: string;
+  whatsapp_nome: string | null;
+  whatsapp_2: string | null;
+  whatsapp_2_nome: string | null;
   mensagem_base: string;
   email: string | null;
   instagram: string | null;

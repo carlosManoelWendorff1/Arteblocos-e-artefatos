@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatarTelefone, linkWhatsApp, normalizarTelefoneBR } from "@/lib/whatsapp";
+import { contatosWhatsApp, formatarTelefone, linkWhatsApp, normalizarTelefoneBR } from "@/lib/whatsapp";
 
 describe("normalizarTelefoneBR", () => {
   it("aceita telefone com máscara", () => {
@@ -49,4 +49,26 @@ describe("formatarTelefone", () => {
   it("fixo com 8 dígitos", () => expect(formatarTelefone("4733701234")).toBe("(47) 3370-1234"));
   it("aceita com 55 e máscara", () => expect(formatarTelefone("+55 (47) 99926-6767")).toBe("(47) 99926-6767"));
   it("inválido devolve como veio", () => expect(formatarTelefone("123")).toBe("123"));
+});
+
+describe("contatosWhatsApp", () => {
+  const empresa = { whatsapp: "47999266767", whatsapp_nome: null, whatsapp_2: null, whatsapp_2_nome: null, mensagem_base: "Olá" };
+
+  it("só o principal", () => {
+    expect(contatosWhatsApp(empresa)).toEqual([
+      { nome: null, telefone: "(47) 99926-6767", href: "https://wa.me/5547999266767?text=Ol%C3%A1." },
+    ]);
+  });
+
+  it("os dois, com nomes, na ordem", () => {
+    const lista = contatosWhatsApp({ ...empresa, whatsapp_nome: "Vendas", whatsapp_2: "47988881111", whatsapp_2_nome: "Fábrica" });
+    expect(lista.map((c) => [c.nome, c.telefone])).toEqual([
+      ["Vendas", "(47) 99926-6767"],
+      ["Fábrica", "(47) 98888-1111"],
+    ]);
+  });
+
+  it("ignora segundo número inválido", () => {
+    expect(contatosWhatsApp({ ...empresa, whatsapp_2: "123" })).toHaveLength(1);
+  });
 });

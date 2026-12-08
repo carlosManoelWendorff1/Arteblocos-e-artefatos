@@ -2,7 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
 
-const ORIGINAL = { whatsapp: "47999266767", mensagem_base: "Olá! Vi no site e tenho interesse" };
+const ORIGINAL = {
+  whatsapp: "47999266767",
+  mensagem_base: "Olá! Vi no site e tenho interesse",
+  whatsapp_nome: null,
+  whatsapp_2: null,
+  whatsapp_2_nome: null,
+};
 
 async function restaurar() {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -32,6 +38,12 @@ test.describe("admin — configurações", () => {
     await page.goto("/produtos/pisante-40x40");
     const href = await page.getByRole("link", { name: "Pedir o Pisante 40×40 no WhatsApp" }).getAttribute("href");
     expect(href).toContain(encodeURIComponent("Bom dia! Quero um orçamento no *Pisante 40×40*."));
+  });
+
+  test("segundo WhatsApp inválido mostra aviso", async ({ page }) => {
+    await page.getByRole("textbox", { name: "Segundo WhatsApp (opcional)" }).fill("123");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Telefone inválido — use DDD + número").filter({ visible: true })).toBeVisible();
   });
 
   test("telefone inválido mostra aviso", async ({ page }) => {

@@ -33,3 +33,27 @@ export function formatarTelefone(raw: string): string {
   const corte = resto.length - 4;
   return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
 }
+
+type DadosContato = {
+  whatsapp: string;
+  whatsapp_nome: string | null;
+  whatsapp_2: string | null;
+  whatsapp_2_nome: string | null;
+  mensagem_base: string;
+};
+
+export type ContatoWhatsApp = { nome: string | null; telefone: string; href: string };
+
+/** Os números da empresa para mostrar no Contato e no rodapé (o principal primeiro). */
+export function contatosWhatsApp(e: DadosContato): ContatoWhatsApp[] {
+  const lista: ContatoWhatsApp[] = [];
+  for (const [numero, nome] of [
+    [e.whatsapp, e.whatsapp_nome],
+    [e.whatsapp_2, e.whatsapp_2_nome],
+  ] as const) {
+    if (!numero) continue;
+    const href = linkWhatsApp({ telefone: numero, mensagemBase: e.mensagem_base });
+    if (href) lista.push({ nome: nome || null, telefone: formatarTelefone(numero), href });
+  }
+  return lista;
+}
