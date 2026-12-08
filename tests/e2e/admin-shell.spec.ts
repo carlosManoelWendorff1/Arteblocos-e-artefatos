@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
 
 test.describe("casca do admin", () => {
-  test("no celular, menu inferior com Início, Produtos e Mais", async ({ page }) => {
+  test("no celular, menu inferior com Início, Vendas, Estoque, Produtos e Mais", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await entrar(page);
     const menu = page.getByRole("navigation", { name: "Menu inferior" });
     await expect(menu).toBeVisible();
-    for (const item of ["Início", "Produtos", "Mais"]) {
+    for (const item of ["Início", "Vendas", "Estoque", "Produtos", "Mais"]) {
       await expect(menu.getByRole("link", { name: item })).toBeVisible();
     }
     await expect(page.getByRole("navigation", { name: "Menu lateral" })).toBeHidden();

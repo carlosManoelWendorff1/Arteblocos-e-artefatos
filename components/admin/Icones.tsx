@@ -25,3 +25,15 @@ export const IconeSite = ({ className }: P) => (
 export const IconeAdicionar = ({ className }: P) => (
   <svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>
 );
+export const IconeVendas = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L20 8H7" /><circle cx="10" cy="19.5" r="1.3" /><circle cx="17" cy="19.5" r="1.3" /></svg>
+);
+export const IconeEstoque = ({ className }: P) => (
+  <svg {...base(className)}><path d="M3 8.5 12 4l9 4.5-9 4.5Z" /><path d="M3 12.5l9 4.5 9-4.5" /><path d="M3 16.5l9 4.5 9-4.5" /></svg>
+);
+export const IconeClientes = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /></svg>
+);
+export const IconePlanilha = ({ className }: P) => (
+  <svg {...base(className)}><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M4 9h16M4 15h16M10 3v18" /></svg>
+);
