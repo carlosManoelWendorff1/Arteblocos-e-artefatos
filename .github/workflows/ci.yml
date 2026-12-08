@@ -16,7 +16,7 @@ env:
 jobs:
   verificar:
     name: Lint, tipos, testes unitários e build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # O build pré-gera o catálogo, então precisa ler o banco (o de desenvolvimento).
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
@@ -34,7 +34,10 @@ jobs:
   testes-banco:
     name: Testes de acesso ao banco e no navegador
     needs: verificar
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # Imagem oficial do Playwright: o Chromium e as dependências já vêm instalados (nada de apt a cada execução).
+    # A versão precisa ser a mesma do @playwright/test no package-lock.json.
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     # Os testes gravam (e limpam) dados no projeto de desenvolvimento: um de cada vez.
     concurrency: { group: banco-dev, cancel-in-progress: false }
     env:
@@ -48,7 +51,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:rls
       - run: npx playwright test
       - if: failure()
@@ -59,7 +61,7 @@ jobs:
     name: Atualizar banco de produção e publicar na Vercel
     needs: [verificar, testes-banco]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     concurrency: { group: producao, cancel-in-progress: false }
     environment: producao
     env:
