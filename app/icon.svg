@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#3F4E41"/>
+  <g fill="#D18A5C" transform="translate(13.500540540540541 12.16) scale(0.2681081081081081)"><rect x="13" y="0" width="12" height="42"/><rect x="0" y="53" width="64" height="12"/><rect x="13" y="76" width="12" height="72"/><rect x="43" y="0" width="12" height="148"/><path fill-rule="evenodd" d="M43 53H138V148H43Z M55 65V136H126V65Z"/><rect x="68" y="76" width="47" height="47"/></g>
+</svg>
