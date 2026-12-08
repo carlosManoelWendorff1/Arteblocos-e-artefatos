@@ -46,23 +46,27 @@ jobs:
     name: Testes de acesso ao banco e no navegador
     needs: verificar
     runs-on: ubuntu-24.04
-    # Imagem oficial do Playwright: o Chromium e as dependências já vêm instalados (nada de apt a cada execução).
-    # A versão precisa ser a mesma do @playwright/test no package-lock.json.
-    container: mcr.microsoft.com/playwright:v1.65.2-noble
-    # Os testes gravam (e limpam) dados no projeto de desenvolvimento: um de cada vez.
-    concurrency: { group: banco-dev, cancel-in-progress: false }
+    # Banco descartável: um Supabase local criado do zero com TODAS as migrações deste commit e o
+    # seed. Assim o CI testa exatamente o que vai para produção, e recriar o banco do zero é
+    # testado a cada execução. Nada toca o banco de desenvolvimento nem o de produção.
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SECRET_KEY: ${{ secrets.DEV_SUPABASE_SECRET_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_SENHA: ${{ secrets.E2E_SENHA }}
+      E2E_EMAIL: e2e@arteblocos.test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
+      - name: Subir o Supabase local (migrações + seed)
+        run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Endereço e chaves do banco local
+        run: |
+          npx supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY --override-name db.url=SUPABASE_DB_URL | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_URL)=' | tr -d '"' >> "$GITHUB_ENV"
+          senha=$(openssl rand -base64 18)
+          echo "::add-mask::$senha"
+          echo "E2E_SENHA=$senha" >> "$GITHUB_ENV"
+      - run: node scripts/preparar-banco-local.mjs
       - run: npm run test:rls
+      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4

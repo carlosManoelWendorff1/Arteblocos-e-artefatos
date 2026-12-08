@@ -3,7 +3,8 @@
 A cada `git push` na `main`, o GitHub roda `.github/workflows/ci.yml`:
 
 1. **Verificar:** lint, checagem de tipos, testes unitários e `next build`.
-2. **Testes de banco e navegador:** testes de RLS e Playwright contra o Supabase de **desenvolvimento**.
+2. **Testes de banco e navegador:** testes de RLS e Playwright contra um Supabase **local e
+   descartável**, criado do zero no CI com todas as migrações do commit e o `supabase/seed.sql`.
 3. **Publicar** (só na `main`, só se 1 e 2 passarem):
    - faz o build com as variáveis de produção da Vercel (se falhar, nada muda em produção);
    - aplica as migrações novas no Supabase de **produção**;
@@ -35,13 +36,30 @@ com data anterior à última.
 
 | Secret | De onde vem |
 |---|---|
-| `DEV_SUPABASE_URL` | `.env.local` → `NEXT_PUBLIC_SUPABASE_URL` |
+| `DEV_SUPABASE_URL` | `.env.local` → `NEXT_PUBLIC_SUPABASE_URL` (o `next build` do passo 1 lê o catálogo do dev) |
 | `DEV_SUPABASE_PUBLISHABLE_KEY` | `.env.local` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
-| `DEV_SUPABASE_SECRET_KEY` | `.env.local` → `SUPABASE_SECRET_KEY` |
-| `E2E_EMAIL`, `E2E_SENHA` | `.env.local` (usuário de teste do projeto **dev**) |
 | `PROD_SUPABASE_DB_URL` | Supabase de produção → *Connect* → **Session pooler** (não o endereço direto: ele só funciona por IPv6, e o GitHub não tem IPv6) |
 | `VERCEL_TOKEN` | o token do passo 3 |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `.vercel/project.json` (`orgId` e `projectId`) |
+
+Os segredos `DEV_SUPABASE_SECRET_KEY`, `E2E_EMAIL` e `E2E_SENHA` não são mais usados pelo CI
+(os testes rodam no banco local) e podem ser apagados do GitHub.
+
+## Rodar os testes no banco local (igual ao CI)
+
+Precisa do Docker Desktop aberto.
+
+```
+npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime
+npx supabase status -o env
+```
+
+Defina no terminal `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+`SUPABASE_SECRET_KEY` (valores do `status`), `E2E_EMAIL` e `E2E_SENHA` (quaisquer, só valem no banco
+local) e rode `node scripts/preparar-banco-local.mjs`, depois `npm run test:rls` e
+`npx playwright test`. As variáveis do terminal valem mais que as do `.env.local`. Feche qualquer
+`npm run dev` antes, senão o Playwright reaproveita o servidor ligado ao banco de dev.
+`npx supabase stop` desliga tudo.
 
 ## Domínio próprio e Google
 

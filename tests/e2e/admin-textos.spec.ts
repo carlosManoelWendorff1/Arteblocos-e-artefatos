@@ -55,7 +55,9 @@ test.describe("admin — textos do site", () => {
 
   test("admin usa o app próprio, que abre no admin", async ({ page }) => {
     await entrar(page, "/admin");
-    const links = await page.locator('link[rel="manifest"]').evaluateAll((ls) => ls.map((l) => l.getAttribute("href")));
-    expect(links).toEqual(["/manifest-admin.webmanifest"]);
+    // Os metadados chegam por streaming depois da página: espera em vez de ler uma vez só.
+    const manifestos = page.locator('link[rel="manifest"]');
+    await expect(manifestos).toHaveCount(1);
+    await expect(manifestos).toHaveAttribute("href", "/manifest-admin.webmanifest");
   });
 });

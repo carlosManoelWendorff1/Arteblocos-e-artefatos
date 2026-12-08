@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error script em JS puro, sem tipos
 import { conferirMigracoes } from "../../scripts/conferir-migracoes.mjs";
 
 const BASE = ["20261208120000_fase1.sql", "20261212120000_acesso_equipe.sql"];
