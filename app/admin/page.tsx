@@ -1,3 +1,6 @@
+import { BigAction } from "@/components/admin/BigAction";
+import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
+import { IconeAdicionar, IconeProdutos, IconeSite } from "@/components/admin/Icones";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { saudacao } from "@/lib/saudacao";
 
@@ -6,10 +9,15 @@ export const instant = false;
 export default async function AdminInicio() {
   const usuario = await exigirUsuario("/admin");
   return (
-    <header className="bg-verde px-5 py-4">
-      <h1 className="font-display text-4xl font-semibold text-superficie">
-        {saudacao()}, {usuario.nome}!
-      </h1>
-    </header>
+    <>
+      <CabecalhoPagina titulo={`${saudacao()}, ${usuario.nome}!`} subtitulo="arteblocos e artefatos" />
+      <ConteudoAdmin>
+        <div className="grid gap-4 md:grid-cols-2">
+          <BigAction href="/admin/produtos/novo" titulo="Cadastrar produto" subtitulo="Nome, medidas e fotos" icone={<IconeAdicionar className="h-8 w-8" />} />
+          <BigAction href="/admin/produtos" cor="verde" titulo="Ver produtos" subtitulo="Editar, esconder ou duplicar" icone={<IconeProdutos className="h-8 w-8" />} />
+          <BigAction href="/" novaAba cor="verde" titulo="Ver catálogo no site" subtitulo="Como os clientes veem" icone={<IconeSite className="h-8 w-8" />} />
+        </div>
+      </ConteudoAdmin>
+    </>
   );
 }

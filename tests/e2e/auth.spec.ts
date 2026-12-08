@@ -30,6 +30,8 @@ test.describe("acesso ao admin", () => {
     await page.getByLabel("Senha").fill(process.env.E2E_SENHA!);
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page).toHaveURL(/\/admin$/);
+    // No celular o "Sair" fica dentro de "Mais".
+    await page.getByRole("navigation", { name: "Menu inferior" }).getByRole("link", { name: "Mais" }).click();
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/entrar/);
     await page.goto("/admin");
