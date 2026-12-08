@@ -28,17 +28,20 @@ function somarMes(mes: string, n: number): string {
 export default async function Vendas({ searchParams }: PageProps<"/admin/vendas">) {
   await exigirUsuario("/admin/vendas");
   const sp = await searchParams;
-  const mes = typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : hojeSP().slice(0, 7);
+  const mesEscolhido = typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : null;
   const filtro = FILTROS.some((f) => f.valor === sp.filtro) ? (sp.filtro as FiltroVendas) : undefined;
+  // Vindo das pendências (filtro sem mês), mostra todas as datas, como a contagem do início.
+  const todasDatas = Boolean(filtro) && !mesEscolhido;
+  const mes = mesEscolhido ?? hojeSP().slice(0, 7);
   const canceladas = sp.canceladas === "1";
-  const vendas = await listarVendas({ mes, filtro, canceladas });
+  const vendas = await listarVendas({ mes: todasDatas ? undefined : mes, filtro, canceladas });
   const nome = nomeMes.format(new Date(`${mes}-01T00:00:00Z`));
   const tituloMes = nome.charAt(0).toUpperCase() + nome.slice(1);
   const totalMes = vendas.filter((v) => !v.cancelada).reduce((s, v) => s + v.total, 0);
 
   const link = (mudanca: Record<string, string | null>) => {
     const q = new URLSearchParams();
-    const atual = { mes, filtro: filtro ?? null, canceladas: canceladas ? "1" : null, ...mudanca };
+    const atual = { mes: todasDatas ? null : mes, filtro: filtro ?? null, canceladas: canceladas ? "1" : null, ...mudanca };
     for (const [k, v] of Object.entries(atual)) if (v) q.set(k, v);
     return `/admin/vendas?${q.toString()}`;
   };
@@ -59,8 +62,8 @@ export default async function Vendas({ searchParams }: PageProps<"/admin/vendas"
         <div className="flex items-center justify-between gap-2 rounded-lg border border-borda bg-superficie p-2">
           <Link href={link({ mes: somarMes(mes, -1) })} aria-label="Mês anterior" className="flex h-12 w-12 items-center justify-center rounded-md text-[26px] text-verde hover:bg-fundo">‹</Link>
           <div className="flex flex-col items-center">
-            <span className="font-semibold">{tituloMes}</span>
-            <span className="text-[14px] text-texto-suave">Total do mês: <strong className="text-verde">{formatarReais(totalMes)}</strong></span>
+            <span className="font-semibold">{todasDatas ? "Todas as datas" : tituloMes}</span>
+            <span className="text-[14px] text-texto-suave">{todasDatas ? "Total" : "Total do mês"}: <strong className="text-verde">{formatarReais(totalMes)}</strong></span>
           </div>
           <Link href={link({ mes: somarMes(mes, 1) })} aria-label="Próximo mês" className="flex h-12 w-12 items-center justify-center rounded-md text-[26px] text-verde hover:bg-fundo">›</Link>
         </div>
@@ -77,7 +80,7 @@ export default async function Vendas({ searchParams }: PageProps<"/admin/vendas"
         </nav>
 
         {vendas.length === 0 ? (
-          <p className="rounded-lg border border-borda bg-superficie p-6 text-texto-suave">Nenhuma venda neste mês{filtro ? " com este filtro" : ""}.</p>
+          <p className="rounded-lg border border-borda bg-superficie p-6 text-texto-suave">Nenhuma venda {todasDatas ? "pendente" : "neste mês"}{filtro ? " com este filtro" : ""}.</p>
         ) : (
           <ListaVendas vendas={vendas} />
         )}

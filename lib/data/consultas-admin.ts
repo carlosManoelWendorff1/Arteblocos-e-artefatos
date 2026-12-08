@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Cliente, ContaRecebimento, EstoqueProduto, FormaPagamento, FotoProduto, MovimentoEstoque, Venda, VendaItem } from "@/lib/types";
+import { aReceber } from "@/lib/vendas/calculo";
 import { escolherFotoPrincipal } from "./consultas-catalogo";
 
 const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em";
@@ -187,16 +188,17 @@ export function intervaloDoMes(mes: string): [string, string] {
 
 export async function buscarVendas(
   db: SupabaseClient,
-  { mes, clienteId, filtro, canceladas = false }: { mes: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean },
+  { mes, clienteId, filtro, canceladas = false }: { mes?: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean },
 ): Promise<VendaLista[]> {
-  const [inicio, fim] = intervaloDoMes(mes);
   let q = db
     .from("vendas")
     .select("id, data, total, valor_pago, pago, nota_emitida, entregue, cancelada, cliente_id, clientes(nome)")
-    .gte("data", inicio)
-    .lt("data", fim)
     .order("data", { ascending: false })
     .order("criado_em", { ascending: false });
+  if (mes) {
+    const [inicio, fim] = intervaloDoMes(mes);
+    q = q.gte("data", inicio).lt("data", fim);
+  }
   if (!canceladas) q = q.eq("cancelada", false);
   if (clienteId) q = q.eq("cliente_id", clienteId);
   if (filtro === "sem-nota") q = q.eq("nota_emitida", false);
@@ -210,4 +212,37 @@ export async function buscarVendas(
     cliente_nome: clientes?.nome ?? null,
   }));
   return filtro === "a-receber" ? lista.filter((v) => v.total - v.valor_pago > 0.004) : lista;
+}
+
+export type Pendencias = {
+  semNota: number;
+  naoEntregue: number;
+  aReceber: { quantidade: number; valor: number };
+  estoqueBaixo: number;
+};
+
+/** O que está faltando, de todas as datas; vendas canceladas não contam. */
+export async function contarPendencias(db: SupabaseClient): Promise<Pendencias> {
+  const contar = (campo: "nota_emitida" | "entregue") =>
+    db.from("vendas").select("id", { count: "exact", head: true }).eq("cancelada", false).eq(campo, false);
+  const [semNota, naoEntregue, abertas, estoque] = await Promise.all([
+    contar("nota_emitida"),
+    contar("entregue"),
+    db.from("vendas").select("total, valor_pago").eq("cancelada", false).eq("pago", false),
+    db.from("estoque_atual").select("quantidade, estoque_minimo"),
+  ]);
+  falhou(semNota.error, "as vendas sem nota");
+  falhou(naoEntregue.error, "as vendas não entregues");
+  falhou(abertas.error, "as vendas a receber");
+  falhou(estoque.error, "o estoque");
+
+  const faltas = (abertas.data ?? [])
+    .map((v) => aReceber({ total: Number(v.total), valorPago: Number(v.valor_pago), pago: false }))
+    .filter((f) => f > 0);
+  return {
+    semNota: semNota.count ?? 0,
+    naoEntregue: naoEntregue.count ?? 0,
+    aReceber: { quantidade: faltas.length, valor: Math.round(faltas.reduce((s, f) => s + f, 0) * 100) / 100 },
+    estoqueBaixo: (estoque.data ?? []).filter((e) => estoqueBaixo({ quantidade: Number(e.quantidade), estoque_minimo: e.estoque_minimo })).length,
+  };
 }

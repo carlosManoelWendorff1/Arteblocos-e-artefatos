@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { buscarCliente, buscarClientes, buscarEstoque, buscarEstoqueProduto, buscarMovimentos, buscarOpcoesVenda, buscarVenda, buscarVendas, type FiltroVendas } from "./consultas-admin";
+import { buscarCliente, buscarClientes, buscarEstoque, buscarEstoqueProduto, buscarMovimentos, buscarOpcoesVenda, buscarVenda, buscarVendas, contarPendencias, type FiltroVendas } from "./consultas-admin";
 
 export async function listarClientes(busca?: string) {
   return buscarClientes(await createServerSupabase(), busca);
@@ -30,6 +30,10 @@ export async function opcoesVenda() {
   return { ...opcoes, clientes };
 }
 
-export async function listarVendas(opcoes: { mes: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean }) {
+export async function listarVendas(opcoes: { mes?: string; clienteId?: string; filtro?: FiltroVendas; canceladas?: boolean }) {
   return buscarVendas(await createServerSupabase(), opcoes);
+}
+
+export async function pendencias() {
+  return contarPendencias(await createServerSupabase());
 }

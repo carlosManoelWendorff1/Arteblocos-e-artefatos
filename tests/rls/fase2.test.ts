@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { contarPendencias } from "@/lib/data/consultas-admin";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -155,5 +156,30 @@ describe("fase 2: equipe", () => {
   it("venda sem itens é recusada", async () => {
     const { error } = await novaVenda([]);
     expect(error).not.toBeNull();
+  });
+});
+
+describe("fase 2: pendências", () => {
+  it("contarPendencias conta vendas de teste", async () => {
+    const antes = await contarPendencias(logado);
+    const { error } = await logado.rpc("salvar_venda", {
+      p_id: null,
+      p_venda: { observacao: MARCA, total: 100, valor_pago: 40 },
+      p_itens: [{ produto_id: ids.pisante, quantidade: 1, valor_unitario: 100 }],
+    });
+    expect(error).toBeNull();
+    const depois = await contarPendencias(logado);
+    expect(depois.semNota).toBe(antes.semNota + 1);
+    expect(depois.naoEntregue).toBe(antes.naoEntregue + 1);
+    expect(depois.aReceber.quantidade).toBe(antes.aReceber.quantidade + 1);
+    expect(depois.aReceber.valor).toBeCloseTo(antes.aReceber.valor + 60, 2);
+
+    const { data: cancelada } = await logado.rpc("salvar_venda", {
+      p_id: null,
+      p_venda: { observacao: MARCA, total: 100 },
+      p_itens: [{ produto_id: ids.pisante, quantidade: 1, valor_unitario: 100 }],
+    });
+    await logado.rpc("cancelar_venda", { p_id: cancelada });
+    expect(await contarPendencias(logado)).toEqual(depois);
   });
 });
