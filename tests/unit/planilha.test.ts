@@ -93,4 +93,35 @@ describe("montarPlanilha", () => {
     expect(total.value).toBe(110);
     expect(total.numFmt).toBe('"R$" #,##0.00');
   });
+
+  it("abas Estoque e Movimentações trazem os números com sinal, datas como data e o tipo como a tela mostra", async () => {
+    const buffer = await montarPlanilha({
+      ...dados,
+      estoque: [
+        { nome: "Pisante 40×40", quantidade: 12, estoque_minimo: 5 },
+        { nome: "Banco de jardim", quantidade: -3, estoque_minimo: 0 },
+      ],
+      movimentos: [
+        { data: "2026-12-01", produto: "Pisante 40×40", tipo: "Produção", quantidade: 20, motivo: null },
+        { data: "2026-12-02", produto: "Pisante 40×40", tipo: "Venda", quantidade: -8, motivo: null },
+        { data: "2026-12-03", produto: "Banco de jardim", tipo: "Ajuste — Quebrou na entrega", quantidade: -3, motivo: "Quebrou na entrega" },
+        { data: "2026-12-04", produto: "Pisante 40×40", tipo: "Venda cancelada", quantidade: 2, motivo: null },
+      ],
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+
+    const estoque = wb.getWorksheet("Estoque")!;
+    expect(estoque.getRow(3).getCell(coluna(estoque, "Produto")).value).toBe("Banco de jardim");
+    expect(estoque.getRow(3).getCell(coluna(estoque, "Quantidade")).value).toBe(-3);
+
+    const mov = wb.getWorksheet("Movimentações")!;
+    expect(mov.actualRowCount).toBe(5);
+    expect(mov.getRow(2).getCell(coluna(mov, "Data")).value).toBeInstanceOf(Date);
+    const tipos = [2, 3, 4, 5].map((r) => mov.getRow(r).getCell(coluna(mov, "Tipo")).value);
+    expect(tipos).toEqual(["Produção", "Venda", "Ajuste — Quebrou na entrega", "Venda cancelada"]);
+    expect(mov.getRow(3).getCell(coluna(mov, "Quantidade")).value).toBe(-8);
+    expect(mov.getRow(4).getCell(coluna(mov, "Motivo")).value).toBe("Quebrou na entrega");
+    expect(mov.getRow(2).getCell(coluna(mov, "Motivo")).value).toBe("");
+  });
 });
