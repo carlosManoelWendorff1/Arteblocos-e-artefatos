@@ -9,7 +9,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="flex flex-1 text-[18px] lg:text-base">
       <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-8 bg-verde px-4 py-6 lg:flex">
         <Link href="/admin" className="px-2">
-          <Logo variant="branco" />
+          <Logo variant="branco" tamanho="pequeno" />
         </Link>
         <MenuLateral />
         <div className="mt-auto flex flex-col gap-1">

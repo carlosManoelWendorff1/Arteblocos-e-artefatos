@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Monograma } from "@/components/brand/Monograma";
 import { CategoryChips } from "@/components/site/CategoryChips";
+import { FotoOuPlaceholder } from "@/components/site/FotoOuPlaceholder";
 import { GradeProdutos } from "@/components/site/ProductCard";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 import { listarCategorias, listarProdutosPublicos, obterEmpresa } from "@/lib/data/catalogo";
+import type { ProdutoPublico } from "@/lib/types";
 import { formatarTelefone } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
@@ -38,7 +41,8 @@ export default async function Inicio() {
 
       <section className="relative overflow-hidden bg-verde text-superficie">
         <div aria-hidden className="textura-marca absolute inset-0 opacity-[0.08]" />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-5 px-5 py-12 md:py-20">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-[1fr_minmax(0,400px)] md:py-20">
+          <div className="flex flex-col gap-5">
           <p className="font-light italic tracking-[0.18em] text-terracota-claro">— produção artesanal —</p>
           <h1 className="max-w-2xl font-display text-[44px] leading-[0.95] font-semibold md:text-[72px]">
             Artefatos de cimento feitos à mão para a sua casa e o seu jardim
@@ -55,6 +59,8 @@ export default async function Inicio() {
               Ver catálogo
             </Link>
           </div>
+          </div>
+          <ImagemDestaque produto={produtos.find((p) => p.fotoPrincipal) ?? null} />
         </div>
       </section>
 
@@ -108,5 +114,28 @@ export default async function Inicio() {
 
       <WhatsAppFab empresa={empresa} />
     </>
+  );
+}
+
+/** Lado direito do destaque: a foto de um produto em destaque; sem fotos ainda, o monograma da marca. */
+function ImagemDestaque({ produto }: { produto: ProdutoPublico | null }) {
+  if (produto) {
+    return (
+      <Link
+        href={`/produtos/${produto.slug}`}
+        className="group relative hidden aspect-[4/5] overflow-hidden rounded-lg shadow-2xl shadow-black/30 md:block"
+      >
+        <FotoOuPlaceholder foto={produto.fotoPrincipal} alt={produto.nome} sizes="400px" prioridade />
+        <span className="absolute inset-x-3 bottom-3 rounded-md bg-superficie/95 px-4 py-2 font-display text-2xl font-semibold text-verde">
+          {produto.nome}
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <div aria-hidden className="relative hidden aspect-[4/5] items-center justify-center rounded-lg bg-terracota-claro shadow-2xl shadow-black/30 md:flex">
+      <Monograma className="h-1/2 w-auto text-terracota" />
+      <span className="absolute bottom-5 font-light tracking-[0.18em] text-verde italic">feito à mão, peça por peça</span>
+    </div>
   );
 }
