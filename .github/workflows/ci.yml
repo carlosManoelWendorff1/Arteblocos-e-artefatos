@@ -1,0 +1,83 @@
+# Verifica cada mudança e, se tudo passar na branch main, atualiza o banco de produção e publica na Vercel.
+name: Verificar e publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  verificar:
+    name: Lint, tipos, testes unitários e build
+    runs-on: ubuntu-latest
+    env:
+      # O build pré-gera o catálogo, então precisa ler o banco (o de desenvolvimento).
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npx next typegen && npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+
+  testes-banco:
+    name: Testes de acesso ao banco e no navegador
+    needs: verificar
+    runs-on: ubuntu-latest
+    # Os testes gravam (e limpam) dados no projeto de desenvolvimento: um de cada vez.
+    concurrency: { group: banco-dev, cancel-in-progress: false }
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.DEV_SUPABASE_SECRET_KEY }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_SENHA: ${{ secrets.E2E_SENHA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:rls
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: relatorio-playwright, path: test-results/, retention-days: 7 }
+
+  publicar:
+    name: Atualizar banco de produção e publicar na Vercel
+    needs: [verificar, testes-banco]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: { group: producao, cancel-in-progress: false }
+    environment: producao
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Aplicar migrações novas no banco de produção
+        run: node scripts/db-push.mjs --prod
+        env:
+          # Use a URL do "Session pooler" (o endereço direto do Supabase só funciona por IPv6).
+          SUPABASE_DB_URL: ${{ secrets.PROD_SUPABASE_DB_URL }}
+      - name: Build na Vercel (com as variáveis de produção de lá)
+        run: |
+          npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Publicar
+        run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
