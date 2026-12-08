@@ -22,3 +22,15 @@ const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL
 export function formatarReais(v: number): string {
   return reais.format(v).replace(/\s/g, " ");
 }
+
+const reaisPreciso = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** Custo por kg tem centavos fracionados: 0.11308 → 'R$ 0,113'. */
+export function formatarReaisPreciso(v: number): string {
+  return reaisPreciso.format(v).replace(/\s/g, " ");
+}
+
+/** 55.5556 → '55,556' (como a pessoa digitaria, sem separador de milhar). */
+export function formatarDecimal(v: number, casas = 3): string {
+  return String(Math.round(v * 10 ** casas) / 10 ** casas).replace(".", ",");
+}

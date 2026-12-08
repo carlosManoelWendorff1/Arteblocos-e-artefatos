@@ -17,3 +17,10 @@ export function fatorSugerido(compra: string, uso: { nome: string; volume_litros
   if (compra.trim().toLowerCase() === uso.nome.trim().toLowerCase()) return 1;
   return null;
 }
+
+/** "Balde" → "baldes"; "kg" fica "kg". Para rótulos como "Quantos baldes cabem em 1 m³". */
+export function plural(nome: string): string {
+  const n = nome.trim().toLowerCase();
+  if (n === "kg" || n === "m³" || n.endsWith("s")) return n;
+  return `${n}s`;
+}
