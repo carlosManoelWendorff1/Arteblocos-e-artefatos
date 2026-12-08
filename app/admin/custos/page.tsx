@@ -64,6 +64,13 @@ export default async function Custos() {
           </p>
         )}
 
+        <Link
+          href="/admin/custos/margens"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-verde px-5 py-3 font-semibold text-superficie"
+        >
+          Ver margens de todos os produtos <span aria-hidden>›</span>
+        </Link>
+
         <Bloco titulo="Traços (receitas da massa)" dica="O que vai em uma betonada e quanto ela rende.">
           {tracosAtivos.length > 0 && (
             <ul className="divide-y divide-borda overflow-hidden rounded-md border border-borda">

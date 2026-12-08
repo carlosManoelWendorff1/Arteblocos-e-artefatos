@@ -135,3 +135,24 @@ export async function buscarItensPorPeca(db: SupabaseClient, produtoId: string):
   if (error) throw new Error(`Não foi possível ler os itens por peça: ${error.message}`);
   return (data ?? []).map((i) => ({ insumo_id: i.insumo_id as string, quantidade: Number(i.quantidade) }));
 }
+
+export type MargemProduto = { id: string; nome: string; preco_sugerido: number | null; custo_por_peca: number | null; traco_nome: string | null };
+
+export async function buscarMargens(db: SupabaseClient): Promise<MargemProduto[]> {
+  const [produtos, custos] = await Promise.all([
+    db.from("produtos").select("id, nome, preco_sugerido, tracos(nome)").order("nome"),
+    db.from("custo_produtos").select("produto_id, custo_por_peca"),
+  ]);
+  if (produtos.error || custos.error) throw new Error("Não foi possível ler as margens");
+  const custo = new Map((custos.data ?? []).map((c) => [c.produto_id as string, num(c.custo_por_peca)]));
+  return (produtos.data ?? []).map((p) => {
+    const traco = p.tracos as unknown as { nome: string } | null;
+    return {
+      id: p.id as string,
+      nome: p.nome as string,
+      preco_sugerido: num(p.preco_sugerido),
+      custo_por_peca: custo.get(p.id as string) ?? null,
+      traco_nome: traco?.nome ?? null,
+    };
+  });
+}
