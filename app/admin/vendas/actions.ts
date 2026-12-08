@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseVendaForm } from "@/lib/validation/venda";
+import { valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
 
 export type EstadoVenda = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -38,10 +39,11 @@ export async function marcarVenda(id: string, campo: CampoMarcavel, valor: boole
   if (!CAMPOS_MARCAVEIS.includes(campo)) return { erro: "Campo inválido" };
   const db = await createServerSupabase();
   let mudanca: Record<string, unknown> = { [campo]: valor };
-  if (campo === "pago" && valor) {
-    const { data, error } = await db.from("vendas").select("total").eq("id", id).single();
+  if (campo === "pago") {
+    const { data, error } = await db.from("vendas").select("total, valor_pago").eq("id", id).single();
     if (error) return { erro: "Venda não encontrada" };
-    mudanca = { pago: true, valor_pago: data.total };
+    const total = Number(data.total);
+    mudanca = { pago: valor, valor_pago: valor ? total : valorPagoAoDesmarcar({ valorPago: Number(data.valor_pago), total }) };
   }
   const { error } = await db.from("vendas").update(mudanca).eq("id", id).eq("cancelada", false);
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
@@ -67,7 +69,8 @@ export async function registrarNotaPdf(vendaId: string, caminho: string): Promis
   if (!new RegExp(`^${vendaId}/[\\w-]+\\.pdf$`).test(caminho)) return { erro: "Caminho inválido" };
   const db = await createServerSupabase();
   const { data: antiga } = await db.from("vendas").select("nota_pdf_caminho").eq("id", vendaId).single();
-  const { error } = await db.from("vendas").update({ nota_pdf_caminho: caminho, nota_emitida: true }).eq("id", vendaId);
+  // Só guarda o arquivo; a marcação "Nota emitida" fica com o formulário da venda (senão um salvar depois desfaria).
+  const { error } = await db.from("vendas").update({ nota_pdf_caminho: caminho }).eq("id", vendaId);
   if (error) return { erro: "Não foi possível salvar a nota. Tente de novo." };
   if (antiga?.nota_pdf_caminho && antiga.nota_pdf_caminho !== caminho) {
     await db.storage.from("notas").remove([antiga.nota_pdf_caminho]);

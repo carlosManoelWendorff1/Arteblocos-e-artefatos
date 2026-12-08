@@ -6,7 +6,7 @@ import type { OpcoesVenda } from "@/lib/data/consultas-admin";
 import { formatarReais } from "@/lib/format";
 import type { Cliente } from "@/lib/types";
 import { numeroBR } from "@/lib/validation/comum";
-import { aReceber, totalSugerido } from "@/lib/vendas/calculo";
+import { aReceber, totalSugerido, valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
 import { Interruptor, Opcao } from "./Opcao";
 import { Quantidade } from "./Quantidade";
 import { type ClienteEscolhido, SeletorCliente } from "./SeletorCliente";
@@ -234,6 +234,10 @@ export function VendaForm({ produtos, formas, contas, clientes, hoje, venda, sal
           onChange={(v) => {
             setPago(v);
             if (v) setValorPago(dinheiro(total));
+            else {
+              const resto = valorPagoAoDesmarcar({ valorPago: lerReais(valorPago), total });
+              setValorPago(resto > 0 ? dinheiro(resto) : "");
+            }
           }}
         />
 

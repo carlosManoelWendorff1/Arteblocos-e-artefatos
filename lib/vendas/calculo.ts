@@ -13,3 +13,8 @@ export function totalSugerido({ itens, freteCobrado, freteValor }: { itens: Item
 export function aReceber({ total, valorPago, pago }: { total: number; valorPago: number; pago: boolean }): number {
   return pago ? 0 : centavos(Math.max(total - valorPago, 0));
 }
+
+/** Ao desligar "Pago": se o valor pago era o total (veio de marcar "Pago"), volta a zero; pagamento parcial digitado fica. */
+export function valorPagoAoDesmarcar({ valorPago, total }: { valorPago: number; total: number }): number {
+  return valorPago >= total ? 0 : valorPago;
+}

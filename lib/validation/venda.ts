@@ -45,7 +45,9 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
     }
     const quantidade = Number(qtds[i] ?? "");
     if (!Number.isInteger(quantidade) || quantidade < 1) erros[`itens.${i}.quantidade`] = "Quantidade mínima é 1";
-    const valor_unitario = valor(valores[i] ?? "", erros, `itens.${i}.valor_unitario`);
+    const brutoValor = valores[i] ?? "";
+    if (!brutoValor) erros[`itens.${i}.valor_unitario`] = "Informe o valor por peça";
+    const valor_unitario = valor(brutoValor, erros, `itens.${i}.valor_unitario`);
     itens.push({ produto_id, quantidade, valor_unitario });
   });
   if (produtos.length === 0) erros.itens = "Adicione pelo menos um produto";

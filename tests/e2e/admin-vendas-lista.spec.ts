@@ -8,7 +8,7 @@ const fixture = (nome: string) => path.join(__dirname, "fixtures", nome);
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
-const ids = { semNota: "", comNota: "" };
+const ids = { semNota: "", comNota: "", paraPdf: "" };
 
 async function criarVenda(observacao: string, notaEmitida: boolean): Promise<string> {
   const c = db();
@@ -35,6 +35,7 @@ test.describe("admin — lista de vendas", () => {
   test.beforeAll(async () => {
     ids.semNota = await criarVenda("Teste E2E lista sem nota", false);
     ids.comNota = await criarVenda("Teste E2E lista com nota", true);
+    ids.paraPdf = await criarVenda("Teste E2E lista pdf", false);
   });
 
   test.afterAll(async () => {
@@ -87,6 +88,15 @@ test.describe("admin — lista de vendas", () => {
     const texto = await page.evaluate(() => navigator.clipboard.readText());
     expect(texto).toContain("CLIENTE");
     expect(texto).toContain("TOTAL: R$");
+  });
+
+  test("anexar PDF não mexe na marcação de nota (o formulário é quem manda)", async ({ page }) => {
+    await entrar(page, `/admin/vendas/${ids.paraPdf}`);
+    await page.getByLabel("Anexar PDF da nota").setInputFiles(fixture("nota.pdf"));
+    await expect(page.getByRole("link", { name: "Ver nota (PDF)" }).filter({ visible: true })).toBeVisible();
+    const { data } = await db().from("vendas").select("nota_emitida").eq("id", ids.paraPdf).single();
+    expect(data!.nota_emitida).toBe(false);
+    await expect(page.getByRole("switch", { name: "Nota emitida" })).not.toBeChecked();
   });
 
   test("anexar PDF da nota", async ({ page }) => {

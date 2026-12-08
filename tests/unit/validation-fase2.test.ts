@@ -58,6 +58,16 @@ describe("parseVendaForm", () => {
     }
   });
 
+  it("valor por peça vazio é recusado (não vira R$ 0,00 sem querer)", () => {
+    const r = parseVendaForm(form({ ...base, item_valor: ["", "40"] }));
+    expect(!r.ok && r.erros["itens.0.valor_unitario"]).toBe("Informe o valor por peça");
+  });
+
+  it("valor por peça 0 digitado de propósito é aceito (brinde)", () => {
+    const r = parseVendaForm(form({ ...base, item_valor: ["0", "40"] }));
+    expect(r.ok).toBe(true);
+  });
+
   it("total inválido", () => {
     const r = parseVendaForm(form({ ...base, total: "abc" }));
     expect(r.ok).toBe(false);
