@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: { absolute: "arteblocos e artefatos — produção artesanal" },
   description:
     "Pisantes, bancos de jardim, capas de muro, vasos e blocos decorativos de cimento, feitos à mão em Jaraguá do Sul/SC. Peça seu orçamento pelo WhatsApp.",
+  alternates: { canonical: "/" },
 };
 
 export default async function Inicio() {
@@ -22,20 +23,8 @@ export default async function Inicio() {
     listarCategorias(),
     listarProdutosPublicos({ limite: 8 }),
   ]);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: "arteblocos e artefatos",
-    description: "Artefatos de cimento feitos à mão",
-    telephone: `+55${empresa.whatsapp}`,
-    email: empresa.email ?? undefined,
-    address: empresa.endereco ?? undefined,
-  };
-
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-
       <section className="relative overflow-hidden bg-verde text-superficie">
         <div aria-hidden className="textura-marca absolute inset-0 opacity-[0.08]" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-[1fr_minmax(0,400px)] md:py-20">
@@ -83,7 +72,7 @@ export default async function Inicio() {
             entregamos na região. Os preços variam com a quantidade e o frete — chame no WhatsApp e faça seu orçamento.
           </p>
           <Link href="/sobre" className="mt-1 self-start font-semibold text-terracota-escuro hover:underline">
-            Conheça a nossa história →
+            Conheça a nossa história
           </Link>
         </div>
       </section>

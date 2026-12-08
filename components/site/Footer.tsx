@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import type { EmpresaConfig } from "@/lib/types";
+import { linkFacebook } from "@/lib/seo";
 import { contatosWhatsApp } from "@/lib/whatsapp";
 
 export function Footer({ empresa }: { empresa: EmpresaConfig }) {
   const instagram = empresa.instagram?.replace(/^@/, "");
+  const facebook = linkFacebook(empresa.facebook);
   return (
     <footer className="mt-auto bg-verde-escuro text-verde-claro">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 pb-28 md:grid-cols-3 md:pb-10">
@@ -24,6 +26,11 @@ export function Footer({ empresa }: { empresa: EmpresaConfig }) {
           {instagram && (
             <a className="underline-offset-4 hover:underline" href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer">
               @{instagram}
+            </a>
+          )}
+          {facebook && (
+            <a className="underline-offset-4 hover:underline" href={facebook} target="_blank" rel="noopener noreferrer">
+              Facebook
             </a>
           )}
         </div>

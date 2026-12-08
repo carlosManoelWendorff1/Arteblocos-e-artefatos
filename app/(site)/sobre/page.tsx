@@ -9,7 +9,13 @@ import { listarCategorias, obterEmpresa } from "@/lib/data/catalogo";
 export const metadata: Metadata = {
   title: "Sobre nós",
   description: "Empresa de família que faz artefatos de cimento à mão em Jaraguá do Sul/SC.",
+  alternates: { canonical: "/sobre" },
 };
+
+const TEXTO_PADRAO = [
+  "Somos uma empresa de família em Jaraguá do Sul/SC. Cada peça é moldada, curada e acabada à mão, aqui mesmo, uma por uma.",
+  "Fazemos pisantes, bancos, capas de muro, vasos e blocos decorativos de cimento para casas, jardins e obras. Os preços variam com a quantidade e o frete — chame no WhatsApp e faça seu orçamento.",
+];
 
 export default async function Sobre() {
   const [empresa, categorias] = await Promise.all([obterEmpresa(), listarCategorias()]);
@@ -20,15 +26,10 @@ export default async function Sobre() {
           <div className="flex flex-col gap-4">
             <p className="font-light tracking-[0.18em] text-terracota-escuro italic">— produção artesanal —</p>
             <h1 className="font-display text-[56px] leading-none font-semibold text-verde">Sobre nós</h1>
-            {/* Texto provisório: trocar pela história da família quando ela for escrita. */}
-            <p className="max-w-2xl text-lg">
-              Somos uma empresa de família em Jaraguá do Sul/SC. Cada peça é moldada, curada e acabada à mão, aqui mesmo,
-              uma por uma.
-            </p>
-            <p className="max-w-2xl text-lg">
-              Fazemos pisantes, bancos, capas de muro, vasos e blocos decorativos de cimento para casas, jardins e obras.
-              Os preços variam com a quantidade e o frete — chame no WhatsApp e faça seu orçamento.
-            </p>
+            {/* A história vem do admin (Configurações › Textos do site); sem ela, fica o texto padrão. */}
+            {(empresa.sobre?.trim() ? empresa.sobre.trim().split(/\n\s*\n/) : TEXTO_PADRAO).map((p) => (
+              <p key={p} className="max-w-2xl text-lg whitespace-pre-line">{p}</p>
+            ))}
           </div>
           <Monograma className="hidden h-56 w-auto text-terracota md:block" />
         </div>

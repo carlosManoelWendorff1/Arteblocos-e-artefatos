@@ -10,8 +10,8 @@ test.describe("site público", () => {
   test("filtro de categoria", async ({ page }) => {
     await page.goto("/catalogo");
     await page.getByRole("link", { name: "Capas de muro" }).click();
-    await expect(page).toHaveURL(/\?categoria=capas-de-muro$/);
-    await expect(page.getByTestId("card-produto")).toHaveCount(3);
+    await expect(page).toHaveURL(/\/catalogo\/capas-de-muro$/);
+    await expect(page.getByTestId("card-produto").filter({ visible: true })).toHaveCount(3);
   });
 
   test("produto sem foto mostra placeholder", async ({ page }) => {
