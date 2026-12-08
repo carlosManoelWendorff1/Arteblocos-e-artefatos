@@ -121,9 +121,9 @@ describe("parseAjusteForm", () => {
 
   it("saída fica negativa; Outro usa o texto", () => {
     const r = parseAjusteForm(form({ produto_id: P1, direcao: "saida", quantidade: "2", motivo: "Quebra" }));
-    expect(r).toEqual({ ok: true, data: { produto_id: P1, quantidade: -2, motivo: "Quebra" } });
+    expect(r).toEqual({ ok: true, data: { produto_id: P1, quantidade: -2, motivo: "Quebra", chave_envio: null } });
     const r2 = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "3", motivo: "Outro", motivo_outro: "Achei no pátio" }));
-    expect(r2).toEqual({ ok: true, data: { produto_id: P1, quantidade: 3, motivo: "Achei no pátio" } });
+    expect(r2).toEqual({ ok: true, data: { produto_id: P1, quantidade: 3, motivo: "Achei no pátio", chave_envio: null } });
   });
 });
 
@@ -160,11 +160,35 @@ describe("parseProducaoForm", () => {
         data: "2026-12-08",
         betonadas: 2,
         observacao: "manhã",
+        chave_envio: null,
         itens: [
           { produto_id: P1, quantidade: 12 },
           { produto_id: P2, quantidade: 3 },
         ],
       },
     });
+  });
+});
+
+describe("chave de envio e versão (não gravar em dobro, não sobrescrever)", () => {
+  const CHAVE = "33333333-3333-4333-8333-333333333333";
+  const venda = { data: "2026-12-08", total: "10", item_produto: [P1], item_qtd: ["1"], item_valor: ["10"] };
+
+  it("venda leva a chave e a versão aberta", () => {
+    const r = parseVendaForm(form({ ...venda, chave_envio: CHAVE, atualizado_em: "2026-12-08T10:00:00.123456+00:00" }));
+    expect(r.ok && r.data.chave_envio).toBe(CHAVE);
+    expect(r.ok && r.data.atualizado_em).toBe("2026-12-08T10:00:00.123456+00:00");
+  });
+  it("chave que não é UUID é ignorada", () => {
+    const r = parseVendaForm(form({ ...venda, chave_envio: "x'; drop" }));
+    expect(r.ok && r.data.chave_envio).toBeNull();
+  });
+  it("produção leva a chave", () => {
+    const r = parseProducaoForm(form({ item_produto: [P1], item_qtd: ["3"], chave_envio: CHAVE }));
+    expect(r.ok && r.data.chave_envio).toBe(CHAVE);
+  });
+  it("ajuste leva a chave", () => {
+    const r = parseAjusteForm(form({ produto_id: P1, direcao: "entrada", quantidade: "2", motivo: "Contagem", chave_envio: CHAVE }));
+    expect(r.ok && r.data.chave_envio).toBe(CHAVE);
   });
 });

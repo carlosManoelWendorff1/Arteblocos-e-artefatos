@@ -25,3 +25,11 @@ export function numeroBR(bruto: string): number | null | "invalido" {
   if (!/^-?\d+(\.\d+)?$/.test(limpo)) return "invalido";
   return Number(limpo);
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Código único do formulário (gerado no navegador) para o mesmo envio não gravar duas vezes. */
+export function chaveEnvio(fd: FormData): string | null {
+  const v = texto(fd, "chave_envio");
+  return UUID.test(v) ? v : null;
+}

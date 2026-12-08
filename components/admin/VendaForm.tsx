@@ -12,6 +12,7 @@ import { aReceber, totalSugerido, valorPagoAoDesmarcar } from "@/lib/vendas/calc
 import { Interruptor, Opcao } from "./Opcao";
 import { Quantidade } from "./Quantidade";
 import { type ClienteEscolhido, SeletorCliente } from "./SeletorCliente";
+import { ChaveEnvio } from "./ChaveEnvio";
 import { Select } from "./Select";
 import { SeletorProdutos } from "./SeletorProdutos";
 
@@ -31,6 +32,8 @@ export type VendaInicial = {
   nota_emitida: boolean;
   entregue: boolean;
   observacao: string | null;
+  /** Versão da venda quando a página abriu: o banco recusa se outra pessoa salvou depois. */
+  atualizado_em: string;
 };
 
 type Props = OpcoesVenda & { clientes: Cliente[]; hoje: string; venda: VendaInicial | null; salvo?: boolean };
@@ -127,6 +130,7 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
 
   return (
     <form action={acao} className="flex flex-col gap-5" noValidate>
+      {venda ? <input type="hidden" name="atualizado_em" value={venda.atualizado_em} /> : <ChaveEnvio />}
       <Bloco titulo="Data e cliente">
         <div className="flex flex-col gap-1.5 sm:max-w-xs">
           <label htmlFor={ids.data} className={rotulo}>Data</label>

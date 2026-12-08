@@ -88,6 +88,39 @@ test.describe("admin — vendas", () => {
     expect(await estoquePisante(page)).toBe(antes + 2);
   });
 
+  test("salvar duas vezes seguidas na mesma tela não acusa conflito", async ({ page }) => {
+    await entrar(page, primeiraVenda);
+    const qtd = page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" });
+    await qtd.fill("2");
+    await page.getByRole("button", { name: "Salvar venda" }).click();
+    await expect(page.getByText("Venda salva").filter({ visible: true })).toBeVisible();
+    await qtd.fill("1");
+    await page.getByRole("button", { name: "Salvar venda" }).click();
+    await expect(page.getByText("Venda salva").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText(/Outra pessoa alterou/).filter({ visible: true })).toHaveCount(0);
+  });
+
+  test("se outra pessoa mudou a venda enquanto eu editava, avisa e não desfaz a mudança dela", async ({ page }) => {
+    await entrar(page, primeiraVenda);
+    const id = primeiraVenda.split("/").pop()!.split("?")[0];
+    const qtd = page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" });
+    await expect(qtd).toHaveValue("1"); // o formulário já abriu com a versão atual
+    // Outra pessoa marca "Pago" pela lista enquanto este formulário está aberto.
+    const { error } = await db().from("vendas").update({ pago: true }).eq("id", id);
+    if (error) throw error;
+    await qtd.fill("4");
+    await page.getByRole("button", { name: "Salvar venda" }).click();
+    await expect(page.getByText(/Outra pessoa alterou esta venda/).filter({ visible: true })).toBeVisible();
+    const { data } = await db().from("vendas").select("pago, venda_itens(quantidade)").eq("id", id).single();
+    expect(data?.pago).toBe(true);
+    expect(data?.venda_itens[0].quantidade).toBe(1);
+  });
+
+  test("venda nova leva um código de envio", async ({ page }) => {
+    await entrar(page, "/admin/vendas/nova");
+    await expect(page.locator('input[name="chave_envio"]').first()).toHaveValue(/^[0-9a-f-]{36}$/);
+  });
+
   test("venda sem produto", async ({ page }) => {
     await entrar(page, "/admin/vendas/nova");
     await page.getByRole("button", { name: "Salvar venda" }).click();

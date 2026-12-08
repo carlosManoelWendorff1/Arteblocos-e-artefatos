@@ -1,7 +1,7 @@
 import { hojeSP } from "@/lib/datas";
-import { type Resultado, texto, textoOuNull } from "./comum";
+import { chaveEnvio, type Resultado, texto, textoOuNull } from "./comum";
 
-export type AjusteInput = { produto_id: string; quantidade: number; motivo: string };
+export type AjusteInput = { produto_id: string; quantidade: number; motivo: string; chave_envio: string | null };
 
 /** Ajuste manual de estoque. Campos: produto_id, direcao (entrada|saida), quantidade, motivo, motivo_outro. */
 export function parseAjusteForm(fd: FormData): Resultado<AjusteInput> {
@@ -20,13 +20,14 @@ export function parseAjusteForm(fd: FormData): Resultado<AjusteInput> {
   if (!motivo) erros.motivo = "Escolha ou escreva o motivo";
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
-  return { ok: true, data: { produto_id, quantidade: (direcao === "saida" ? -1 : 1) * qtd, motivo } };
+  return { ok: true, data: { produto_id, quantidade: (direcao === "saida" ? -1 : 1) * qtd, motivo, chave_envio: chaveEnvio(fd) } };
 }
 
 export type ProducaoInput = {
   data: string;
   betonadas: number | null;
   observacao: string | null;
+  chave_envio: string | null;
   itens: { produto_id: string; quantidade: number }[];
 };
 
@@ -50,5 +51,5 @@ export function parseProducaoForm(fd: FormData): Resultado<ProducaoInput> {
   if (betonadas !== null && (!Number.isInteger(betonadas) || betonadas < 1)) erros.betonadas = "Informe um número maior que zero";
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
-  return { ok: true, data: { data, betonadas, observacao: textoOuNull(fd, "observacao"), itens } };
+  return { ok: true, data: { data, betonadas, observacao: textoOuNull(fd, "observacao"), chave_envio: chaveEnvio(fd), itens } };
 }

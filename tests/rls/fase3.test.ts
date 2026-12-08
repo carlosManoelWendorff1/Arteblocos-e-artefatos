@@ -191,7 +191,7 @@ describe("fase 3: custos", () => {
   });
 
   it("venda guarda custo da época", async () => {
-    const custoPisante = Math.round((await custoProduto(ids.pisante))! * 100) / 100;
+    const custoPisante = Math.round((await custoProduto(ids.pisante))! * 10000) / 10000;
     const { data: vendaId, error } = await logado.rpc("salvar_venda", {
       p_id: null,
       p_venda: { observacao: MARCA, total: 11 },
@@ -216,6 +216,6 @@ describe("fase 3: custos", () => {
     });
     expect(e2).toBeNull();
     expect(await snap(ids.pisante)).toBe(custoPisante);
-    expect(await snap(ids.banco)).toBe(custoBanco === null ? null : Math.round(custoBanco * 100) / 100);
+    expect(await snap(ids.banco)).toBe(custoBanco === null ? null : Math.round(custoBanco * 10000) / 10000);
   });
 });

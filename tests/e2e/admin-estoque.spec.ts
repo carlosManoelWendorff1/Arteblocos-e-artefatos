@@ -65,6 +65,39 @@ test.describe("admin — estoque", () => {
     ajustesCriados.push(data!.id as string);
   });
 
+  test("dois ajustes seguidos na mesma tela contam os dois", async ({ page }) => {
+    await entrar(page, "/admin/estoque");
+    await page.getByRole("link", { name: /Pisante 40×40/ }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Ajustar estoque" }).click();
+    await page.getByRole("radio", { name: "Saída" }).check();
+    await page.getByRole("radio", { name: "Outro" }).check();
+    await page.getByRole("textbox", { name: /motivo/i }).fill("Teste E2E ajuste seguido");
+    const salvar = page.getByRole("button", { name: "Salvar ajuste" });
+    await salvar.click();
+    await expect(page.getByText("Estoque ajustado").filter({ visible: true })).toBeVisible();
+    await expect(salvar).toBeEnabled();
+    // Depois de salvar, as escolhas voltam em branco (a tela não mostra o que não vai ser enviado).
+    for (const nome of ["Saída", "Outro"]) {
+      const radio = page.getByRole("radio", { name: nome });
+      await expect(radio).not.toBeChecked();
+      await expect(page.locator("label", { has: radio })).not.toHaveClass(/bg-verde/);
+    }
+    await page.getByRole("radio", { name: "Saída" }).check();
+    await page.getByRole("radio", { name: "Outro" }).check();
+    await page.getByRole("textbox", { name: /motivo/i }).fill("Teste E2E ajuste seguido");
+    await salvar.click();
+    await expect(page.getByText("Escolha se entrou ou saiu").filter({ visible: true })).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const { count } = await db()
+          .from("movimentos_estoque")
+          .select("id", { count: "exact", head: true })
+          .eq("motivo", "Teste E2E ajuste seguido");
+        return count;
+      })
+      .toBe(2);
+  });
+
   test("ajuste sem motivo", async ({ page }) => {
     await entrar(page, "/admin/estoque");
     await page.getByRole("link", { name: /Pisante 40×40/ }).filter({ visible: true }).click();

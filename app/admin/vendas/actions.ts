@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseVendaForm } from "@/lib/validation/venda";
 import { valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
 import { falha, logErro } from "@/lib/log";
+import { avisoErroVenda } from "@/lib/vendas/erros";
 
 export type EstadoVenda = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
 
@@ -20,8 +21,7 @@ export async function salvarVenda(id: string | null, _prev: EstadoVenda, fd: For
   const { data: novoId, error } = await db.rpc("salvar_venda", { p_id: id, p_venda: venda, p_itens: itens });
   if (error) {
     logErro("vendas.salvarVenda", error);
-    if (error.message.includes("cancelada")) return { aviso: "Esta venda foi cancelada e não pode mais ser editada." };
-    return { aviso: "Não foi possível salvar a venda. Tente de novo." };
+    return { aviso: avisoErroVenda(error) };
   }
   revalidatePath("/admin/vendas");
   revalidatePath("/admin/estoque");

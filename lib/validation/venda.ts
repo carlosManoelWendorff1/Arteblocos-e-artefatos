@@ -1,5 +1,5 @@
 import { hojeSP } from "@/lib/datas";
-import { marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
+import { chaveEnvio, marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
 
 export type VendaItemInput = { produto_id: string; quantidade: number; valor_unitario: number };
 
@@ -17,6 +17,10 @@ export type VendaInput = {
   nota_emitida: boolean;
   entregue: boolean;
   observacao: string | null;
+  /** Código do formulário: reenviar não cria outra venda. */
+  chave_envio: string | null;
+  /** Versão da venda quando o formulário abriu: se outra pessoa salvou depois, o banco recusa. */
+  atualizado_em: string | null;
   itens: VendaItemInput[];
 };
 
@@ -81,6 +85,8 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
       nota_emitida: marcado(fd, "nota_emitida"),
       entregue: marcado(fd, "entregue"),
       observacao: textoOuNull(fd, "observacao"),
+      chave_envio: chaveEnvio(fd),
+      atualizado_em: textoOuNull(fd, "atualizado_em"),
       itens,
     },
   };
