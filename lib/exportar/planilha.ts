@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { margem } from "@/lib/custos/calculo";
 
 export type LinhaVendaPlanilha = {
   id: string;
@@ -20,11 +21,29 @@ export type LinhaVendaPlanilha = {
 
 export type DadosPlanilha = {
   vendas: LinhaVendaPlanilha[];
-  itens: { venda_id: string; data: string; produto: string; quantidade: number; valor_unitario: number }[];
+  itens: { venda_id: string; data: string; produto: string; quantidade: number; valor_unitario: number; custo_unitario: number | null }[];
   clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; endereco: string | null; observacao: string | null }[];
-  produtos: { nome: string; categoria: string | null; preco_sugerido: number | null; estoque_minimo: number; visivel_site: boolean }[];
+  produtos: {
+    nome: string;
+    categoria: string | null;
+    preco_sugerido: number | null;
+    estoque_minimo: number;
+    visivel_site: boolean;
+    traco: string | null;
+    custo_por_peca: number | null;
+  }[];
   estoque: { nome: string; quantidade: number; estoque_minimo: number }[];
   movimentos: { data: string; produto: string; tipo: string; quantidade: number; motivo: string | null }[];
+  insumos: {
+    nome: string;
+    unidade_compra: string;
+    preco_compra: number;
+    unidade_uso: string;
+    fator_conversao: number;
+    custo_uso: number;
+    ativo: boolean;
+  }[];
+  tracos: { nome: string; rendimento_kg: number; perda_percentual: number; outros_custos: number; custo_por_kg: number }[];
 };
 
 const REAIS = '"R$" #,##0.00';
@@ -81,6 +100,7 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Quantidade", valor: (i) => i.quantidade },
     { titulo: "Valor por peça", valor: (i) => i.valor_unitario, tipo: "reais" },
     { titulo: "Subtotal", valor: (i) => Math.round(i.quantidade * i.valor_unitario * 100) / 100, tipo: "reais" },
+    { titulo: "Custo na época", valor: (i) => i.custo_unitario, tipo: "reais" },
     { titulo: "Código da venda", valor: (i) => i.venda_id, largura: 38 },
   ], d.itens);
 
@@ -98,6 +118,9 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Preço sugerido", valor: (p) => p.preco_sugerido, tipo: "reais" },
     { titulo: "Estoque mínimo", valor: (p) => p.estoque_minimo },
     { titulo: "No site", valor: (p) => simNao(p.visivel_site) },
+    { titulo: "Traço", valor: (p) => p.traco ?? "", largura: 22 },
+    { titulo: "Custo por peça", valor: (p) => p.custo_por_peca, tipo: "reais" },
+    { titulo: "Margem %", valor: (p) => margem(p.preco_sugerido, p.custo_por_peca)?.percentual ?? null },
   ], d.produtos);
 
   aba(wb, "Estoque", [
@@ -113,6 +136,24 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Quantidade", valor: (m) => m.quantidade },
     { titulo: "Motivo", valor: (m) => m.motivo ?? "", largura: 30 },
   ], d.movimentos);
+
+  aba(wb, "Insumos", [
+    { titulo: "Nome", valor: (i) => i.nome, largura: 28 },
+    { titulo: "Compra", valor: (i) => i.unidade_compra },
+    { titulo: "Preço de compra", valor: (i) => i.preco_compra, tipo: "reais" },
+    { titulo: "Unidade de uso", valor: (i) => i.unidade_uso },
+    { titulo: "Fator", valor: (i) => i.fator_conversao },
+    { titulo: "Custo por unidade de uso", valor: (i) => i.custo_uso, tipo: "reais" },
+    { titulo: "Ativo", valor: (i) => simNao(i.ativo) },
+  ], d.insumos);
+
+  aba(wb, "Traços", [
+    { titulo: "Nome", valor: (t) => t.nome, largura: 28 },
+    { titulo: "Rendimento (kg)", valor: (t) => t.rendimento_kg },
+    { titulo: "Perda %", valor: (t) => t.perda_percentual },
+    { titulo: "Outros custos", valor: (t) => t.outros_custos, tipo: "reais" },
+    { titulo: "Custo por kg", valor: (t) => t.custo_por_kg, tipo: "reais" },
+  ], d.tracos);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

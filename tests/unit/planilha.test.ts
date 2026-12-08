@@ -22,19 +22,50 @@ const dados = {
       observacao: null,
     },
   ],
-  itens: [{ venda_id: "v1", data: "2026-12-08", produto: "Pisante 40×40", quantidade: 2, valor_unitario: 30 }],
+  itens: [{ venda_id: "v1", data: "2026-12-08", produto: "Pisante 40×40", quantidade: 2, valor_unitario: 30, custo_unitario: 2.26 }],
   clientes: [{ nome: "Maria Souza", telefone: "47999990000", cpf_cnpj: "12345678909", endereco: "Rua A, 10", observacao: null }],
-  produtos: [],
+  produtos: [
+    { nome: "Pisante 40×40", categoria: "Pisantes", preco_sugerido: 11, estoque_minimo: 5, visivel_site: true, traco: "Massa padrão", custo_por_peca: 2.2615 },
+  ],
   estoque: [],
   movimentos: [],
+  insumos: [
+    { nome: "Areia", unidade_compra: "m³", preco_compra: 100, unidade_uso: "Balde", fator_conversao: 55, custo_uso: 100 / 55, ativo: true },
+  ],
+  tracos: [{ nome: "Massa padrão", rendimento_kg: 600, perda_percentual: 5, outros_custos: 15, custo_por_kg: 0.11308 }],
 };
 
+const coluna = (ws: ExcelJS.Worksheet, titulo: string) => (ws.getRow(1).values as unknown[]).indexOf(titulo);
+
 describe("montarPlanilha", () => {
-  it("tem as 6 abas, cabeçalhos em português e reais como número", async () => {
+  it("abas da fase 3 vêm no fim, com custo e margem nos produtos", async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await montarPlanilha(dados)) as unknown as ArrayBuffer);
+    expect(wb.worksheets.map((w) => w.name)).toEqual([
+      "Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações", "Insumos", "Traços",
+    ]);
+
+    const produtos = wb.getWorksheet("Produtos")!;
+    const custo = produtos.getRow(2).getCell(coluna(produtos, "Custo por peça"));
+    expect(custo.value).toBeCloseTo(2.2615, 4);
+    expect(custo.numFmt).toBe('"R$" #,##0.00');
+    expect(produtos.getRow(2).getCell(coluna(produtos, "Traço")).value).toBe("Massa padrão");
+    expect(produtos.getRow(2).getCell(coluna(produtos, "Margem %")).value).toBe(79);
+
+    const itens = wb.getWorksheet("Itens vendidos")!;
+    expect(itens.getRow(2).getCell(coluna(itens, "Custo na época")).value).toBe(2.26);
+
+    const insumos = wb.getWorksheet("Insumos")!;
+    expect(insumos.getRow(2).getCell(coluna(insumos, "Custo por unidade de uso")).value).toBeCloseTo(1.8182, 4);
+    const tracos = wb.getWorksheet("Traços")!;
+    expect(tracos.getRow(2).getCell(coluna(tracos, "Custo por kg")).value).toBeCloseTo(0.11308, 5);
+  });
+
+  it("mantém as 6 abas da fase 2 na ordem, cabeçalhos em português e reais como número", async () => {
     const buffer = await montarPlanilha(dados);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer as unknown as ArrayBuffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(["Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações"]);
+    expect(wb.worksheets.map((w) => w.name).slice(0, 6)).toEqual(["Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações"]);
 
     const vendas = wb.getWorksheet("Vendas")!;
     expect(vendas.getCell("A1").value).toBe("Data");
