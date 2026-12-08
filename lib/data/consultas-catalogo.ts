@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Categoria, EmpresaConfig, FotoProduto, ProdutoPublico, ProdutoPublicoDetalhe } from "@/lib/types";
+import type { Categoria, EmpresaConfig, FotoProduto, PerguntaFrequente, ProdutoPublico, ProdutoPublicoDetalhe } from "@/lib/types";
 
 const COLUNAS_PRODUTO =
   "id, nome, slug, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, destaque";
@@ -30,9 +30,15 @@ async function fotosDe(db: SupabaseClient, ids: string[]): Promise<FotoProduto[]
 }
 
 export async function buscarCategorias(db: SupabaseClient): Promise<Categoria[]> {
-  const { data, error } = await db.from("categorias").select("id, nome, slug, ordem").order("ordem").order("nome");
+  const { data, error } = await db.from("categorias").select("id, nome, slug, ordem, descricao").order("ordem").order("nome");
   falhou(error, "as categorias");
   return (data ?? []) as Categoria[];
+}
+
+export async function buscarPerguntas(db: SupabaseClient): Promise<PerguntaFrequente[]> {
+  const { data, error } = await db.from("perguntas_frequentes").select("id, pergunta, resposta, ordem").order("ordem").order("criado_em");
+  falhou(error, "as perguntas frequentes");
+  return (data ?? []) as PerguntaFrequente[];
 }
 
 export async function buscarProdutosPublicos(
@@ -94,7 +100,7 @@ export async function buscarProdutoPublico(db: SupabaseClient, slug: string): Pr
 export async function buscarEmpresa(db: SupabaseClient): Promise<EmpresaConfig> {
   const { data, error } = await db
     .from("config_empresa")
-    .select("whatsapp, whatsapp_nome, whatsapp_2, whatsapp_2_nome, mensagem_base, email, instagram, facebook, endereco, cnpj")
+    .select("whatsapp, whatsapp_nome, whatsapp_2, whatsapp_2_nome, mensagem_base, email, instagram, facebook, endereco, cnpj, sobre")
     .eq("id", 1)
     .single();
   falhou(error, "os dados da empresa");

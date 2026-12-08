@@ -28,6 +28,19 @@ Em pull requests rodam só os passos 1 e 2. A integração Git da própria Verce
 | `VERCEL_TOKEN` | o token do passo 3 |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `.vercel/project.json` (`orgId` e `projectId`) |
 
+## Domínio próprio e Google
+
+O endereço do site (links canônicos, sitemap, imagem de compartilhamento) vem de `lib/seo.ts`.
+Hoje é `https://arteblocos-e-artefatos.vercel.app`. Quando o domínio for comprado:
+
+1. Ligue o domínio no projeto da Vercel.
+2. Em Vercel → Settings → Environment Variables (Production), crie `NEXT_PUBLIC_SITE_URL` com o
+   endereço novo, por exemplo `https://www.arteblocos.com.br` (sem barra no fim).
+3. No [Google Search Console](https://search.google.com/search-console), adicione o site pelo método
+   "Tag HTML", copie só o código do `content` e crie `GOOGLE_SITE_VERIFICATION` na Vercel (Production).
+4. Publique de novo (merge na `main` ou "Re-run" do último `publicar`), confirme no Search Console e
+   envie o sitemap: `https://SEU-DOMINIO/sitemap.xml`.
+
 ## Publicar à mão (emergência)
 
 ```

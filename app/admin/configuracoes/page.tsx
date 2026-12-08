@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
 import { EmpresaForm } from "@/components/admin/EmpresaForm";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
@@ -22,6 +23,13 @@ export default async function Configuracoes() {
     <>
       <CabecalhoPagina titulo="Configurações" subtitulo="Dados do site, formas de pagamento e contas" />
       <ConteudoAdmin>
+        <Link
+          href="/admin/site"
+          className="flex min-h-14 flex-col justify-center gap-0.5 rounded-lg border-[1.5px] border-verde bg-superficie px-5 py-3 hover:bg-fundo"
+        >
+          <span className="font-semibold text-verde">Textos do site</span>
+          <span className="text-[15px] text-texto-suave">História, perguntas frequentes e texto das categorias</span>
+        </Link>
         <EmpresaForm empresa={empresa} produtoExemplo="Pisante 40×40" />
         <div className="grid gap-5 lg:grid-cols-2">
           <Cadastro

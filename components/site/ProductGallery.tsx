@@ -5,13 +5,16 @@ import { ROTULO_TIPO_FOTO } from "@/lib/fotos";
 import type { FotoProduto } from "@/lib/types";
 import { FotoOuPlaceholder } from "./FotoOuPlaceholder";
 
+/** Texto alternativo por tipo de foto: diz ao Google (e a quem usa leitor de tela) o que a foto mostra. */
+const DESCRICAO_FOTO = { estudio: "de cimento", ambiente: "de cimento instalado", medidas: "com as medidas" } as const;
+
 export function ProductGallery({ fotos, nome }: { fotos: FotoProduto[]; nome: string }) {
   const [atual, setAtual] = useState(0);
   const foto = fotos[atual] ?? null;
   return (
     <div className="flex flex-col gap-3">
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
-        <FotoOuPlaceholder foto={foto} alt={nome} sizes="(min-width: 768px) 50vw, 100vw" prioridade />
+        <FotoOuPlaceholder foto={foto} alt={foto ? `${nome} ${DESCRICAO_FOTO[foto.tipo]}` : nome} sizes="(min-width: 768px) 50vw, 100vw" prioridade />
       </div>
       {fotos.length > 1 && (
         <div className="flex gap-2 overflow-x-auto">
