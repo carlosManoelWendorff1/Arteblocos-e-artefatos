@@ -4,22 +4,30 @@ import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export type TabelaOpcao = "formas_pagamento" | "contas_recebimento";
-const TABELAS: TabelaOpcao[] = ["formas_pagamento", "contas_recebimento"];
+export type TabelaOpcao = "formas_pagamento" | "contas_recebimento" | "unidades_uso";
+const TABELAS: TabelaOpcao[] = ["formas_pagamento", "contas_recebimento", "unidades_uso"];
 
-export async function salvarOpcao(tabela: TabelaOpcao, id: string | null, nome: string): Promise<{ erro?: string; id?: string }> {
+/** Salva uma opção. `litros` só vale para unidades de medida (vazio = não converte de m³). */
+export async function salvarOpcao(
+  tabela: TabelaOpcao,
+  id: string | null,
+  nome: string,
+  litros?: number | null,
+): Promise<{ erro?: string; id?: string }> {
   await exigirUsuario("/admin/configuracoes");
   if (!TABELAS.includes(tabela)) return { erro: "Cadastro inválido" };
   const limpo = nome.trim();
   if (!limpo) return { erro: "Escreva o nome" };
+  if (litros != null && !(litros > 0)) return { erro: "Os litros precisam ser maiores que zero" };
+  const extra = tabela === "unidades_uso" ? { volume_litros: litros ?? null } : {};
   const db = await createServerSupabase();
   let error;
   let novoId: string | undefined;
   if (id) {
-    ({ error } = await db.from(tabela).update({ nome: limpo }).eq("id", id));
+    ({ error } = await db.from(tabela).update({ nome: limpo, ...extra }).eq("id", id));
   } else {
     const { data: ultima } = await db.from(tabela).select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
-    const r = await db.from(tabela).insert({ nome: limpo, ordem: (ultima?.ordem ?? 0) + 1 }).select("id").single();
+    const r = await db.from(tabela).insert({ nome: limpo, ordem: (ultima?.ordem ?? 0) + 1, ...extra }).select("id").single();
     error = r.error;
     novoId = r.data?.id;
   }
@@ -27,6 +35,7 @@ export async function salvarOpcao(tabela: TabelaOpcao, id: string | null, nome: 
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/admin/configuracoes");
   revalidatePath("/admin/vendas", "layout");
+  revalidatePath("/admin/custos", "layout");
   return { id: novoId };
 }
 
@@ -37,5 +46,6 @@ export async function alternarOpcao(tabela: TabelaOpcao, id: string, ativo: bool
   const { error } = await db.from(tabela).update({ ativo }).eq("id", id);
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/admin/configuracoes");
+  revalidatePath("/admin/custos", "layout");
   return {};
 }

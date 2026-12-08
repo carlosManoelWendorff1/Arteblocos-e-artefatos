@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeClientes, IconeConfig, IconeEstoque, IconeInicio, IconeMais, IconeProdutos, IconeVendas } from "./Icones";
+import { IconeClientes, IconeConfig, IconeCustos, IconeEstoque, IconeInicio, IconeMais, IconeProdutos, IconeVendas } from "./Icones";
 
 const lateral = [
   { href: "/admin", rotulo: "Início", Icone: IconeInicio },
@@ -10,6 +10,7 @@ const lateral = [
   { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
   { href: "/admin/clientes", rotulo: "Clientes", Icone: IconeClientes },
+  { href: "/admin/custos", rotulo: "Insumos e traços", Icone: IconeCustos },
   { href: "/admin/configuracoes", rotulo: "Configurações", Icone: IconeConfig },
 ];
 const inferior = [
@@ -17,7 +18,7 @@ const inferior = [
   { href: "/admin/vendas", rotulo: "Vendas", Icone: IconeVendas },
   { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
-  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes", "/admin/clientes", "/admin/cadastros"] },
+  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes", "/admin/clientes", "/admin/cadastros", "/admin/custos"] },
 ];
 
 function ativo(pathname: string, href: string, tambem: string[] = []) {

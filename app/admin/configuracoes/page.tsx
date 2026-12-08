@@ -4,7 +4,7 @@ import { EmpresaForm } from "@/components/admin/EmpresaForm";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buscarEmpresa } from "@/lib/data/consultas-catalogo";
-import type { ContaRecebimento, FormaPagamento } from "@/lib/types";
+import type { ContaRecebimento, FormaPagamento, UnidadeUso } from "@/lib/types";
 import { Cadastro } from "./cadastros";
 
 export const instant = false;
@@ -13,15 +13,16 @@ export default async function Configuracoes() {
   await exigirUsuario("/admin/configuracoes");
   // Lê direto do banco (sem cache) para mostrar sempre o valor atual.
   const db = await createServerSupabase();
-  const [empresa, formas, contas] = await Promise.all([
+  const [empresa, formas, contas, unidades] = await Promise.all([
     buscarEmpresa(db),
     db.from("formas_pagamento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
     db.from("contas_recebimento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
+    db.from("unidades_uso").select("id, nome, volume_litros, ativo, ordem").order("ordem").order("nome"),
   ]);
-  if (formas.error || contas.error) throw new Error("Não foi possível ler as formas de pagamento e contas");
+  if (formas.error || contas.error || unidades.error) throw new Error("Não foi possível ler as formas de pagamento e contas");
   return (
     <>
-      <CabecalhoPagina titulo="Configurações" subtitulo="Dados do site, formas de pagamento e contas" />
+      <CabecalhoPagina titulo="Configurações" subtitulo="Dados do site, formas de pagamento, contas e unidades" />
       <ConteudoAdmin>
         <Link
           href="/admin/site"
@@ -47,6 +48,15 @@ export default async function Configuracoes() {
             botaoNovo="Adicionar conta"
             feminino
             opcoes={(contas.data ?? []) as ContaRecebimento[]}
+          />
+          <Cadastro
+            tabela="unidades_uso"
+            titulo="Unidades de medida"
+            rotuloNovo="Nova unidade"
+            botaoNovo="Adicionar unidade"
+            feminino
+            comLitros
+            opcoes={(unidades.data ?? []) as UnidadeUso[]}
           />
         </div>
       </ConteudoAdmin>

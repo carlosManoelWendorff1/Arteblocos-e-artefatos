@@ -2,12 +2,13 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { criarCategoria, type EstadoProduto, salvarProduto } from "@/app/admin/produtos/actions";
-import type { Categoria, ProdutoAdmin } from "@/lib/types";
+import type { InsumoComUso, TracoComCusto } from "@/lib/data/custos";
+import type { Categoria, ProdutoAdmin, TracoItem } from "@/lib/types";
+import { CustoVenda } from "./CustoVenda";
 import { Field } from "./Field";
 import { Select } from "./Select";
 
 const campo = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
-const dinheiro = (v: number | null | undefined) => (v == null ? "" : v.toFixed(2).replace(".", ","));
 
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -30,9 +31,16 @@ function Marcador({ name, label, dica, defaultChecked }: { name: string; label: 
   );
 }
 
-type Props = { produto: ProdutoAdmin | null; categorias: Categoria[]; salvo?: boolean };
+type Props = {
+  produto: ProdutoAdmin | null;
+  categorias: Categoria[];
+  tracos: TracoComCusto[];
+  insumos: InsumoComUso[];
+  itensPorPeca?: TracoItem[];
+  salvo?: boolean;
+};
 
-export function ProductForm({ produto, categorias: iniciais, salvo = false }: Props) {
+export function ProductForm({ produto, categorias: iniciais, tracos, insumos, itensPorPeca = [], salvo = false }: Props) {
   const [estado, acao, salvando] = useActionState<EstadoProduto, FormData>(
     salvarProduto.bind(null, produto?.id ?? null),
     salvo ? { ok: true } : {},
@@ -113,17 +121,9 @@ export function ProductForm({ produto, categorias: iniciais, salvo = false }: Pr
         </div>
       </Bloco>
 
-      <Bloco titulo="Venda">
+      <Bloco titulo="Custo e venda">
+        <CustoVenda produto={produto} tracos={tracos} insumos={insumos} itensPorPeca={itensPorPeca} erros={e} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field
-            label="Preço sugerido"
-            name="preco_sugerido"
-            mascara="dinheiro"
-            defaultValue={dinheiro(produto?.preco_sugerido)}
-            error={e.preco_sugerido}
-            placeholder="0,00"
-            dica="Só para vocês — não aparece no site."
-          />
           <Field
             label="Estoque mínimo"
             name="estoque_minimo"

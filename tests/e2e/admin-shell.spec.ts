@@ -54,7 +54,7 @@ test.describe("exportar planilha", () => {
     expect(download.suggestedFilename()).toMatch(/^arteblocos-\d{4}-\d{2}-\d{2}\.xlsx$/);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await download.path());
-    expect(wb.worksheets.map((w) => w.name)).toEqual(["Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações"]);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações", "Insumos", "Traços"]);
     expect(wb.getWorksheet("Produtos")!.rowCount).toBeGreaterThan(1);
   });
 

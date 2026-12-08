@@ -86,3 +86,74 @@ test.describe("admin — estoque", () => {
     await expect(linha.getByText("Estoque baixo")).toBeVisible();
   });
 });
+
+test.describe("admin — sugestão da betonada", () => {
+  test.describe.configure({ mode: "serial" });
+  const SUFIXO = Date.now();
+  const TRACO = `Teste E2E Massa ${SUFIXO}`;
+  const COLUNAS = "id, slug, traco_id, kg_massa_por_peca";
+  let originais: Record<string, unknown>[] = [];
+
+  test.beforeAll(async () => {
+    const c = db();
+    const { data: un } = await c.from("unidades_uso").select("id, nome").in("nome", ["Saco", "Balde"]);
+    const id = (nome: string) => un!.find((u) => u.nome === nome)!.id;
+    const { data: ins, error } = await c
+      .from("insumos")
+      .insert([
+        { nome: `Teste E2E Cimento ${SUFIXO}`, unidade_compra: "saco", preco_compra: 38, unidade_uso_id: id("Saco"), fator_conversao: 1 },
+        { nome: `Teste E2E Areia ${SUFIXO}`, unidade_compra: "m³", preco_compra: 100, unidade_uso_id: id("Balde"), fator_conversao: 55 },
+      ])
+      .select("id");
+    if (error) throw error;
+    const { data: traco, error: e2 } = await c
+      .from("tracos")
+      .insert({ nome: TRACO, rendimento_kg: 600, perda_percentual: 5, outros_custos: 15 })
+      .select("id")
+      .single();
+    if (e2) throw e2;
+    await c.from("traco_itens").insert(ins!.map((i) => ({ traco_id: traco.id, insumo_id: i.id, quantidade: 1 })));
+    const { data: ps } = await c.from("produtos").select(COLUNAS).in("slug", ["pisante-40x40", "pisante-50x50"]);
+    originais = ps!;
+    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 20 }).eq("slug", "pisante-40x40");
+    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 25 }).eq("slug", "pisante-50x50");
+  });
+
+  test.afterAll(async () => {
+    const c = db();
+    for (const { id, slug: _slug, ...resto } of originais) await c.from("produtos").update(resto).eq("id", id);
+    const { data: tracos } = await c.from("tracos").select("id").like("nome", "Teste E2E%");
+    const ids = (tracos ?? []).map((t) => t.id);
+    if (ids.length) {
+      await c.from("produtos").update({ traco_id: null }).in("traco_id", ids);
+      await c.from("tracos").delete().in("id", ids);
+    }
+    await c.from("insumos").delete().like("nome", "Teste E2E%");
+  });
+
+  test("sugere peças pela massa do traço", async ({ page }) => {
+    await entrar(page, "/admin/estoque/producao");
+    await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Pisante 50×50" }).filter({ visible: true }).click();
+    await expect(page.getByText(`Uma betonada da ${TRACO} rende cerca de 570 kg — sugerimos 14 Pisante 40×40 e 11 Pisante 50×50.`).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" }).filter({ visible: true })).toHaveValue("1");
+    await page.getByRole("button", { name: "Usar sugestão" }).filter({ visible: true }).click();
+    await expect(page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" }).filter({ visible: true })).toHaveValue("14");
+    await expect(page.getByRole("textbox", { name: "Quantidade de Pisante 50×50" }).filter({ visible: true })).toHaveValue("11");
+    await expect(page.getByRole("button", { name: "Salvar produção" }).filter({ visible: true })).toContainText("+25 peças no estoque");
+
+    await page.getByText("Mais detalhes (opcional)").filter({ visible: true }).click();
+    await page.getByRole("textbox", { name: "Betonadas" }).filter({ visible: true }).fill("2");
+    await expect(page.getByText(/2 betonadas da .* rendem cerca de 1\.140 kg — sugerimos 28 Pisante 40×40 e 22 Pisante 50×50\./).filter({ visible: true })).toBeVisible();
+  });
+
+  test("sem sugestão com traços diferentes", async ({ page }) => {
+    await entrar(page, "/admin/estoque/producao");
+    await page.getByRole("button", { name: "Pisante 40×40" }).filter({ visible: true }).click();
+    await expect(page.getByRole("button", { name: "Usar sugestão" }).filter({ visible: true })).toBeVisible();
+    await page.getByRole("button", { name: "Banco de jardim" }).filter({ visible: true }).click();
+    await expect(page.getByRole("button", { name: "Usar sugestão" })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Quantidade de Pisante 40×40" }).filter({ visible: true })).toHaveValue("1");
+    await expect(page.getByRole("textbox", { name: "Quantidade de Banco de jardim" }).filter({ visible: true })).toHaveValue("1");
+  });
+});

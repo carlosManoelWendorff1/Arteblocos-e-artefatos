@@ -17,6 +17,9 @@ type Props = {
   className?: string;
   /** Só deixa digitar o que o campo aceita (números, telefone, CPF…). */
   mascara?: Mascara;
+  /** Modo controlado: valor atual e aviso a cada mudança (já com a máscara). */
+  valor?: string;
+  onValor?: (v: string) => void;
 };
 
 const TECLADO: Record<Mascara, React.HTMLAttributes<HTMLInputElement>["inputMode"]> = {
@@ -28,7 +31,7 @@ const TECLADO: Record<Mascara, React.HTMLAttributes<HTMLInputElement>["inputMode
   cnpj: "numeric",
 };
 
-export function Field({ label, name, defaultValue, error, type = "text", inputMode, suffix, placeholder, required, dica, className = "", mascara }: Props) {
+export function Field({ label, name, defaultValue, error, type = "text", inputMode, suffix, placeholder, required, dica, className = "", mascara, valor, onValor }: Props) {
   const id = useId();
   const idErro = `${id}-erro`;
   const idDica = `${id}-dica`;
@@ -42,10 +45,14 @@ export function Field({ label, name, defaultValue, error, type = "text", inputMo
           name={name}
           type={type}
           inputMode={inputMode ?? (mascara ? TECLADO[mascara] : undefined)}
-          defaultValue={defaultValue ?? ""}
+          {...(valor !== undefined ? { value: valor } : { defaultValue: defaultValue ?? "" })}
           placeholder={placeholder}
           required={required}
-          onChange={mascara ? (ev) => { ev.target.value = aplicarMascara(mascara, ev.target.value); } : undefined}
+          onChange={(ev) => {
+            const v = mascara ? aplicarMascara(mascara, ev.target.value) : ev.target.value;
+            if (valor === undefined) ev.target.value = v;
+            onValor?.(v);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={descritores}
           className={`h-12 w-full rounded-md border-[1.5px] bg-superficie px-4 text-[17px] outline-none focus:border-verde ${
