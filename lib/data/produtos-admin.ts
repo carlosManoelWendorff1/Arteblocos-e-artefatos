@@ -4,7 +4,7 @@ import type { Categoria, FotoProduto, ProdutoAdmin } from "@/lib/types";
 import { escolherFotoPrincipal, ordenarFotos } from "./consultas-catalogo";
 
 const COLUNAS =
-  "id, nome, slug, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, destaque, visivel_site, preco_sugerido, estoque_minimo, categorias(nome)";
+  "id, nome, slug, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, destaque, visivel_site, preco_sugerido, estoque_minimo, traco_id, kg_massa_por_peca, custo_manual, categorias(nome)";
 const COLUNAS_FOTO = "id, produto_id, caminho, tipo, ordem, largura, altura";
 
 type Linha = Omit<ProdutoAdmin, "categoria_nome" | "fotoPrincipal"> & { categorias: { nome: string } | null };

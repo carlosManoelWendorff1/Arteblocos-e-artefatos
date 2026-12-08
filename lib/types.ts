@@ -50,7 +50,41 @@ export type ProdutoAdmin = Omit<ProdutoPublico, "fotoPrincipal"> & {
   estoque_minimo: number;
   categoria_nome: string | null;
   fotoPrincipal: FotoProduto | null;
+  traco_id: string | null;
+  kg_massa_por_peca: number | null;
+  custo_manual: number | null;
 };
+
+/** Unidade em que o insumo é usado na massa (balde, saco…); com litros quando dá para converter de m³. */
+export type UnidadeUso = { id: string; nome: string; volume_litros: number | null; ativo: boolean; ordem: number };
+
+export type UnidadeCompra = "m³" | "saco" | "kg" | "litro" | "metro" | "unidade";
+
+export type Insumo = {
+  id: string;
+  nome: string;
+  unidade_compra: UnidadeCompra;
+  preco_compra: number;
+  unidade_uso_id: string;
+  fator_conversao: number;
+  ativo: boolean;
+};
+
+export type PrecoAnterior = { preco: number; valido_ate: string };
+
+export type Traco = {
+  id: string;
+  nome: string;
+  rendimento_kg: number;
+  perda_percentual: number;
+  outros_custos: number;
+  outros_descricao: string | null;
+  ativo: boolean;
+};
+
+export type TracoItem = { insumo_id: string; quantidade: number };
+
+export type CustoProduto = { produto_id: string; custo_por_peca: number | null };
 
 export type TipoMovimento = "producao" | "venda" | "ajuste" | "cancelamento";
 
