@@ -7,6 +7,7 @@ const SUFIXO = Date.now();
 const TRACO = `Teste E2E Massa ${SUFIXO}`;
 const COLUNAS = "id, preco_sugerido, traco_id, kg_massa_por_peca, custo_manual";
 let original: Record<string, unknown>;
+let copia: string | null = null;
 
 test.describe("admin — custo do produto", () => {
   test.describe.configure({ mode: "serial" });
@@ -38,6 +39,7 @@ test.describe("admin — custo do produto", () => {
   });
 
   test.afterAll(async () => {
+    if (copia) await db().from("produtos").delete().eq("id", copia);
     const { id, ...resto } = original;
     await db().from("produto_itens_por_peca").delete().eq("produto_id", id);
     await db().from("produtos").update(resto).eq("id", id);
@@ -67,6 +69,15 @@ test.describe("admin — custo do produto", () => {
     await expect(page.getByRole("combobox", { name: "Traço" }).filter({ visible: true })).toHaveValue(/[0-9a-f-]{36}/);
     await expect(page.getByRole("textbox", { name: "Massa por peça (kg)" }).filter({ visible: true })).toHaveValue("20");
     await expect(page.getByRole("region", { name: "Custo e margem" }).filter({ visible: true })).toContainText("79%");
+  });
+
+  test("duplicar leva o traço e o custo para a cópia", async ({ page }) => {
+    await entrar(page, `/admin/produtos/${original.id}`);
+    await page.getByRole("button", { name: "Duplicar" }).filter({ visible: true }).click();
+    await expect(page.getByRole("textbox", { name: "Nome do produto" }).filter({ visible: true })).toHaveValue(/\(cópia\)$/);
+    copia = new URL(page.url()).pathname.split("/").pop()!;
+    await expect(page.getByRole("textbox", { name: "Massa por peça (kg)" }).filter({ visible: true })).toHaveValue("20");
+    await expect(page.getByRole("region", { name: "Custo e margem" }).filter({ visible: true })).toContainText("R$ 2,26");
   });
 
   test("produto sem traço usa custo manual", async ({ page }) => {

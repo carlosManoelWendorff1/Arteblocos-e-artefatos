@@ -76,6 +76,7 @@ export function parseTracoForm(fd: FormData): Resultado<TracoInput> {
   if (outros === "invalido" || (outros !== null && outros < 0)) erros.outros_custos = "Informe um valor válido";
 
   const lista = itens(fd, "item_insumo", "item_qtd", erros);
+  if (lista.length === 0 && !((outros as number | null) ?? 0)) erros.itens = "Adicione pelo menos um insumo ou um valor em outros custos";
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
   return {

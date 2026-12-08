@@ -29,49 +29,29 @@ export async function salvarProduto(id: string | null, _prev: EstadoProduto, fd:
   const { itens, ...custo } = c.data;
   const dados = { ...r.data, ...custo };
 
+  // Produto e itens por peça numa transação só (salvar_produto): ou grava tudo, ou nada.
+  // O slug só é escolhido na criação; ao editar ele não muda (links já enviados continuam valendo).
+  const produto = id ? dados : { ...dados, slug: await slugLivre("produtos", r.data.nome) };
   const db = await createServerSupabase();
-  const gravarItens = async (produtoId: string) =>
-    (await db.rpc("definir_itens_por_peca", { p_produto: produtoId, p_itens: itens })).error;
-
-  if (id) {
-    // O slug não muda ao editar: links já enviados pelo WhatsApp continuam funcionando.
-    const { error } = await db.from("produtos").update(dados).eq("id", id);
-    if (error || (await gravarItens(id))) return { aviso: "Não foi possível salvar. Tente de novo." };
-    updateTag(TAG_CATALOGO);
-    revalidatePath("/admin/custos", "layout");
-    return { ok: true };
-  }
-
-  const slug = await slugLivre("produtos", r.data.nome);
-  const { data, error } = await db.from("produtos").insert({ ...dados, slug }).select("id").single();
+  const { data: produtoId, error } = await db.rpc("salvar_produto", { p_id: id, p_produto: produto, p_itens: itens });
   if (error) return falha("produtos.salvarProduto", error, { aviso: "Não foi possível salvar. Tente de novo." });
-  // O produto já existe; se os itens por peça falharem, ela vê na tela de edição e salva de novo.
-  await gravarItens(data.id);
   updateTag(TAG_CATALOGO);
   revalidatePath("/admin/custos", "layout");
-  redirect(`/admin/produtos/${data.id}?salvo=1`);
+  if (id) return { ok: true };
+  redirect(`/admin/produtos/${produtoId}?salvo=1`);
 }
 
 export async function duplicarProduto(id: string): Promise<void> {
   await exigirUsuario(`/admin/produtos/${id}`);
   const db = await createServerSupabase();
-  const { data: orig, error } = await db
-    .from("produtos")
-    .select("nome, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, preco_sugerido, estoque_minimo")
-    .eq("id", id)
-    .single();
-  if (error || !orig) throw new Error("Produto não encontrado");
+  const { data: orig, error } = await db.from("produtos").select("nome").eq("id", id).single();
+  if (error || !orig) throw new Error("Produto não encontrado", { cause: error });
 
   const nome = `${orig.nome} (cópia)`;
-  const slug = await slugLivre("produtos", nome);
-  // A cópia começa escondida do site, para não aparecer "(cópia)" no catálogo antes de ser ajustada.
-  const { data, error: e2 } = await db
-    .from("produtos")
-    .insert({ ...orig, nome, slug, visivel_site: false, destaque: false })
-    .select("id")
-    .single();
-  if (e2) throw new Error(e2.message);
-  redirect(`/admin/produtos/${data.id}`);
+  // A cópia leva custo e itens por peça e começa escondida do site (duplicar_produto).
+  const { data: copia, error: e2 } = await db.rpc("duplicar_produto", { p_id: id, p_nome: nome, p_slug: await slugLivre("produtos", nome) });
+  if (e2) throw new Error("Não foi possível duplicar o produto", { cause: e2 });
+  redirect(`/admin/produtos/${copia}`);
 }
 
 export async function alternarVisivel(id: string, visivel: boolean): Promise<{ erro?: string }> {

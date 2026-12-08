@@ -140,6 +140,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
               })}
             </ul>
           )}
+          <Erro texto={e.itens} />
           <button type="button" onClick={adicionar} className="min-h-12 rounded-md border-[1.5px] border-dashed border-verde px-5 font-semibold text-verde">
             + Adicionar insumo
           </button>
@@ -213,7 +214,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
           <dl className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-verde-claro">Custo da betonada</dt>
-              <dd className="font-display text-[28px] leading-none font-semibold">{formatarReais(betonada)}</dd>
+              <dd className="font-display text-[28px] leading-none font-semibold">{betonada === null ? "—" : formatarReais(betonada)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-verde-claro">Massa aproveitada</dt>

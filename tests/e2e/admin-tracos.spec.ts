@@ -90,4 +90,14 @@ test.describe("admin — traços", () => {
     await page.getByRole("button", { name: "Salvar traço" }).filter({ visible: true }).click();
     await expect(page.getByText("Esse insumo já está na lista").filter({ visible: true })).toBeVisible();
   });
+
+  test("traço sem insumo e sem outros custos avisa em vez de custar R$ 0,00", async ({ page }) => {
+    await entrar(page, "/admin/custos/tracos/novo");
+    await page.getByRole("textbox", { name: "Nome do traço" }).filter({ visible: true }).fill(`Teste E2E Vazio ${SUFIXO}`);
+    const tirar = page.getByRole("button", { name: /^Tirar linha/ }).filter({ visible: true });
+    while ((await tirar.count()) > 0) await tirar.first().click();
+    await page.getByRole("textbox", { name: "1 betonada rende (kg de massa)" }).filter({ visible: true }).fill("600");
+    await page.getByRole("button", { name: "Salvar traço" }).filter({ visible: true }).click();
+    await expect(page.getByText("Adicione pelo menos um insumo ou um valor em outros custos").filter({ visible: true })).toBeVisible();
+  });
 });
