@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-terracota: #d18a5c;
+  --color-terracota-escuro: #b06f44;
+  --color-terracota-claro: #f3e1d4;
+  --color-verde: #3f4e41;
+  --color-verde-escuro: #2c372e;
+  --color-verde-claro: #e4e9e3;
+  --color-fundo: #f6f4f0;
+  --color-superficie: #ffffff;
+  --color-texto: #2a302b;
+  --color-texto-suave: #5f665f;
+  --color-borda: #ddd8d0;
+  --color-whatsapp: #25d366;
+  --color-alerta: #c2410c;
+  --color-sucesso: #3f7d4e;
+
+  --font-display: var(--font-teko), "Arial Narrow", sans-serif;
+  --font-body: var(--font-jost), system-ui, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-size: 16px;
+}
+
+.textura-marca {
+  background-image: url("/brand/padrao-terracota.png");
+  background-size: 300px auto;
+  background-repeat: repeat;
+}
