@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { parseProdutoForm } from "@/lib/validation/produto";
+import { parseEmpresaForm } from "@/lib/validation/empresa";
+
+function fd(campos: Record<string, string>) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) f.set(k, v);
+  return f;
+}
+
+const produtoValido = { nome: "Capa de muro 21", categoria_id: "", descricao: "" };
+
+describe("parseProdutoForm", () => {
+  it("exige o nome", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, nome: "  " }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.nome).toBe("Informe o nome do produto");
+  });
+
+  it("aceita preço com vírgula", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, preco_sugerido: "24,50" }));
+    expect(r.ok && r.data.preco_sugerido).toBe(24.5);
+  });
+
+  it("aceita preço com milhar e vírgula", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, preco_sugerido: "1.250,00" }));
+    expect(r.ok && r.data.preco_sugerido).toBe(1250);
+  });
+
+  it("converte números", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, peso_kg: "10", estoque_minimo: "20" }));
+    expect(r.ok && r.data.peso_kg).toBe(10);
+    expect(r.ok && r.data.estoque_minimo).toBe(20);
+  });
+
+  it("medida vazia vira null", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, comprimento_cm: "" }));
+    expect(r.ok && r.data.comprimento_cm).toBeNull();
+  });
+
+  it("estoque mínimo vazio vira 0", () => {
+    const r = parseProdutoForm(fd(produtoValido));
+    expect(r.ok && r.data.estoque_minimo).toBe(0);
+  });
+
+  it("recusa número negativo", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, peso_kg: "-3" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.peso_kg).toBe("O valor não pode ser negativo");
+  });
+
+  it("recusa texto em campo numérico", () => {
+    const r = parseProdutoForm(fd({ ...produtoValido, peso_kg: "abc" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.peso_kg).toBe("Digite um número");
+  });
+
+  it("categoria vazia vira null", () => {
+    const r = parseProdutoForm(fd(produtoValido));
+    expect(r.ok && r.data.categoria_id).toBeNull();
+  });
+
+  it("checkbox ausente é false e 'on' é true", () => {
+    const sem = parseProdutoForm(fd(produtoValido));
+    expect(sem.ok && sem.data.visivel_site).toBe(false);
+    const com = parseProdutoForm(fd({ ...produtoValido, visivel_site: "on", destaque: "on" }));
+    expect(com.ok && com.data.visivel_site).toBe(true);
+    expect(com.ok && com.data.destaque).toBe(true);
+  });
+});
+
+describe("parseEmpresaForm", () => {
+  const empresa = { whatsapp: "(47) 99926-6767", mensagem_base: "Olá! Vi no site e tenho interesse" };
+
+  it("recusa telefone inválido", () => {
+    const r = parseEmpresaForm(fd({ ...empresa, whatsapp: "123" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.whatsapp).toBe("Telefone inválido — use DDD + número");
+  });
+
+  it("guarda o telefone só com DDD + número", () => {
+    const r = parseEmpresaForm(fd(empresa));
+    expect(r.ok && r.data.whatsapp).toBe("47999266767");
+  });
+
+  it("exige a mensagem base", () => {
+    const r = parseEmpresaForm(fd({ ...empresa, mensagem_base: "" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.mensagem_base).toBe("Escreva a mensagem que o cliente vai enviar");
+  });
+
+  it("campos opcionais vazios viram null", () => {
+    const r = parseEmpresaForm(fd({ ...empresa, email: "" }));
+    expect(r.ok && r.data.email).toBeNull();
+  });
+
+  it("recusa e-mail inválido", () => {
+    const r = parseEmpresaForm(fd({ ...empresa, email: "abc" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.email).toBe("E-mail inválido");
+  });
+});
