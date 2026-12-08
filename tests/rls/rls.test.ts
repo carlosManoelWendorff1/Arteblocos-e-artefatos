@@ -2,8 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const anon = createClient(url, anonKey, { auth: { persistSession: false } });
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const anon = createClient(url, publishableKey, { auth: { persistSession: false } });
 
 describe("regras de acesso para visitantes (chave anônima)", () => {
   it("lê produtos_publicos e não vê produto oculto", async () => {
