@@ -34,10 +34,11 @@ Use só se algo der muito errado (dados apagados por engano, projeto perdido). *
 
 1. Baixe o backup do dia desejado (Actions → Backup diário → execução → Artifacts). Vem um `.zip`; descompacte e você terá o `backup-AAAA-MM-DD.tar.gz.gpg`.
    - Ou, com o GitHub CLI: `gh run download <número-da-execução> -D backups`.
-2. Abra o arquivo com a senha (precisa do `gpg`, que vem com o Git para Windows, e do `tar`):
+2. Abra o arquivo com a senha (precisa do `gpg`, que vem com o Git para Windows, e do `tar`). Funciona igual no PowerShell e no Git Bash. Não use `gpg -d … | tar` no PowerShell: o `|` dele estraga arquivos binários.
    ```bash
    mkdir backup-restaurar
-   gpg -d backup-AAAA-MM-DD.tar.gz.gpg | tar xz -C backup-restaurar
+   gpg -o backup.tar.gz -d backup-AAAA-MM-DD.tar.gz.gpg
+   tar xzf backup.tar.gz -C backup-restaurar
    ```
    A pasta `backup-restaurar` terá `schema.sql`, `dados.sql` e `storage/`.
 3. **Teste primeiro no projeto de desenvolvimento**:
