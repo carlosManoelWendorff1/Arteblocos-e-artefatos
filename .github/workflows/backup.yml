@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  issues: write # abrir uma issue (que chega por e-mail) quando o backup falhar
+  actions: write # manter este agendamento ligado (veja o último passo)
 
 concurrency:
   group: backup
@@ -42,6 +44,13 @@ jobs:
       - name: Copiar o banco
         run: node scripts/dump-banco.mjs backup
 
+      - name: Conferir se a cópia não veio vazia
+        run: |
+          for f in backup/schema.sql backup/dados.sql; do
+            test -s "$f" || { echo "::error::$f veio vazio"; exit 1; }
+          done
+          grep -q "config_empresa" backup/dados.sql || { echo "::error::dados.sql não tem os dados do app"; exit 1; }
+
       - name: Copiar fotos e PDFs das notas
         run: node scripts/backup-storage.mjs backup/storage
 
@@ -60,3 +69,23 @@ jobs:
           path: ${{ env.ARQUIVO }}
           retention-days: 30
           if-no-files-found: error
+
+      # O GitHub desliga sozinho agendamentos de repositórios públicos sem commits há 60 dias.
+      # Religar pela API a cada execução reinicia essa contagem (não muda nada no código).
+      - name: Manter o agendamento ligado
+        if: success()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/enable"
+
+      - name: Avisar que o backup falhou
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          titulo="Backup diário falhou"
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          aberta=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number')
+          if [ -n "$aberta" ]; then
+            gh issue comment "$aberta" --repo "$GITHUB_REPOSITORY" --body "Falhou de novo em $(date +%F): $link"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body "O backup de $(date +%F) falhou. Veja o motivo em $link e rode de novo em Actions → Backup diário → Run workflow. Feche esta issue quando voltar a funcionar."
+          fi

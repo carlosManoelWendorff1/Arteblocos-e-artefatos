@@ -5,11 +5,26 @@ A cada `git push` na `main`, o GitHub roda `.github/workflows/ci.yml`:
 1. **Verificar:** lint, checagem de tipos, testes unitários e `next build`.
 2. **Testes de banco e navegador:** testes de RLS e Playwright contra o Supabase de **desenvolvimento**.
 3. **Publicar** (só na `main`, só se 1 e 2 passarem):
+   - faz o build com as variáveis de produção da Vercel (se falhar, nada muda em produção);
    - aplica as migrações novas no Supabase de **produção**;
-   - faz o build com as variáveis de produção da Vercel;
-   - publica.
+   - publica o build.
 
-Em pull requests rodam só os passos 1 e 2. A integração Git da própria Vercel fica desligada (`vercel.json` → `git.deploymentEnabled: false`), para não publicar sem passar nos testes.
+Em pull requests rodam os passos 1 e 2 e mais a conferência das migrações
+(`scripts/conferir-migracoes.mjs`): o resumo do job lista as migrações que vão rodar em produção
+depois do merge, e o job falha se alguém editou uma migração que já está na `main` ou criou uma
+com data anterior à última.
+
+## Regras para migrações
+
+- **Nunca edite uma migração que já está na `main`.** Ela pode já ter rodado em produção; a
+  mudança nunca chegaria lá. Crie uma migração nova.
+- **Cada migração precisa funcionar com o código anterior.** Entre aplicar o banco e publicar o
+  código novo passam alguns segundos (e, se a publicação falhar, mais tempo) em que o site antigo
+  roda com o banco novo. Na prática: só *acrescente* (coluna nova com valor padrão, tabela nova,
+  função nova com parâmetro opcional). Para remover ou renomear algo, faça em dois PRs: o
+  primeiro para de usar, o segundo remove.
+- O `next build` lê o banco de produção **antes** da migração rodar. Se uma página gerada no build
+  precisar de uma coluna nova, publique a migração num PR antes do código que usa. A integração Git da própria Vercel fica desligada (`vercel.json` → `git.deploymentEnabled: false`), para não publicar sem passar nos testes.
 
 ## Configuração (uma vez)
 

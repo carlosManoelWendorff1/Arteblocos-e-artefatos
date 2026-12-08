@@ -7,8 +7,11 @@ import { urlBanco } from "./url-banco.mjs";
 config({ path: process.argv.includes("--prod") ? ".env.production.local" : ".env.local", quiet: true });
 const url = urlBanco(process.env.SUPABASE_DB_URL);
 
-// --include-all: branches publicadas fora de ordem (ex.: textos do site antes da fase 3) não travam o push.
-const args = ["supabase", "db", "push", `--remote=${url}`, "--yes", "--include-all"];
+const prod = process.argv.includes("--prod");
+const args = ["supabase", "db", "push", `--remote=${url}`, "--yes"];
+// No dev, branches testadas fora de ordem não travam o push. Em produção, não: a ordem é
+// garantida no PR (scripts/conferir-migracoes.mjs) e uma migração fora de ordem deve parar tudo.
+if (!prod) args.push("--include-all");
 if (process.argv.includes("--seed")) args.push("--include-seed");
 if (process.argv.includes("--dry-run")) args.push("--dry-run");
 const r = spawnSync("npx", args, { stdio: "inherit", shell: process.platform === "win32" });

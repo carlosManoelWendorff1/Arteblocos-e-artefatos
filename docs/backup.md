@@ -28,6 +28,19 @@ No GitHub: **Settings → Environments → producao → Environment secrets**. P
 
 Depois rode **Actions → Backup diário → Run workflow** e confira se ficou verde.
 
+## Como saber se parou
+
+- **Falhou:** o próprio workflow abre uma issue "Backup diário falhou" no repositório (o GitHub manda
+  e-mail para quem acompanha o repositório). Se já houver uma aberta, ele comenta nela. Feche a issue
+  quando o backup voltar a passar.
+- **Cópia vazia:** o workflow confere se `schema.sql` e `dados.sql` têm conteúdo antes de criptografar.
+- **Agendamento desligado:** o GitHub desliga agendamentos de repositórios públicos sem commits há
+  60 dias (e manda um e-mail antes). O último passo do backup religa o agendamento pela API a cada
+  execução, o que reinicia essa contagem. Mesmo assim, uma vez por mês, abra *Actions → Backup diário*
+  e veja se a última execução é de hoje ou ontem.
+- **Keepalive:** se a variável `CRON_SECRET` faltar na Vercel, o `/api/keepalive` registra
+  "CRON_SECRET não configurado" no log da Vercel todo dia (e o Supabase grátis pode pausar).
+
 ## Como restaurar
 
 Use só se algo der muito errado (dados apagados por engano, projeto perdido). **A restauração troca os dados atuais pelos do backup.**

@@ -22,7 +22,12 @@ export async function GET(request: Request) {
 
 function autorizado(header: string | null): boolean {
   const segredo = process.env.CRON_SECRET;
-  if (!segredo || !header) return false;
+  if (!segredo) {
+    // Sem o segredo, a Vercel Cron recebe 401 todo dia e o Supabase grátis acaba pausado.
+    console.error("keepalive: CRON_SECRET não configurado na Vercel; o banco não está sendo mantido acordado");
+    return false;
+  }
+  if (!header) return false;
   const esperado = Buffer.from(`Bearer ${segredo}`);
   const recebido = Buffer.from(header);
   return esperado.length === recebido.length && timingSafeEqual(esperado, recebido);
