@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Cliente, EstoqueProduto, FotoProduto, MovimentoEstoque } from "@/lib/types";
+import type { Cliente, ContaRecebimento, EstoqueProduto, FormaPagamento, FotoProduto, MovimentoEstoque, Venda, VendaItem } from "@/lib/types";
 import { escolherFotoPrincipal } from "./consultas-catalogo";
 
 const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em";
@@ -97,4 +97,77 @@ export async function buscarMovimentos(db: SupabaseClient, produtoId: string, li
     .limit(limite);
   falhou(error, "o histórico do estoque");
   return (data ?? []) as MovimentoEstoque[];
+}
+
+export type ItemVendaDetalhe = VendaItem & { nome: string };
+export type VendaDetalhe = Venda & { itens: ItemVendaDetalhe[]; cliente: Cliente | null; forma: string | null; conta: string | null };
+export type ProdutoVenda = { id: string; nome: string; preco_sugerido: number | null; fotoPrincipal: FotoProduto | null };
+export type OpcoesVenda = { produtos: ProdutoVenda[]; formas: FormaPagamento[]; contas: ContaRecebimento[] };
+
+const COLUNAS_VENDA =
+  "id, data, cliente_id, total_produtos, frete_cobrado, frete_valor, total, forma_pagamento_id, parcelas, valor_pago, conta_id, pago, nota_emitida, nota_pdf_caminho, entregue, observacao, cancelada, cancelada_em, criado_em, atualizado_em";
+const NUMEROS_VENDA = ["total_produtos", "frete_valor", "total", "valor_pago"] as const;
+
+/** O PostgREST devolve numeric como string; aqui vira number. */
+export function normalizarVenda<T extends Partial<Record<(typeof NUMEROS_VENDA)[number], unknown>>>(v: T): T {
+  const r = { ...v } as Record<string, unknown>;
+  for (const k of NUMEROS_VENDA) if (k in r && r[k] != null) r[k] = Number(r[k]);
+  return r as T;
+}
+
+export async function buscarVenda(db: SupabaseClient, id: string): Promise<VendaDetalhe | null> {
+  const { data, error } = await db
+    .from("vendas")
+    .select(`${COLUNAS_VENDA}, clientes(${COLUNAS_CLIENTE}), formas_pagamento(nome), contas_recebimento(nome), venda_itens(id, venda_id, produto_id, quantidade, valor_unitario, custo_unitario_snapshot, produtos(nome))`)
+    .eq("id", id)
+    .maybeSingle();
+  if (error?.code === "22P02") return null;
+  falhou(error, "a venda");
+  if (!data) return null;
+  type Linha = Venda & {
+    clientes: Cliente | null;
+    formas_pagamento: { nome: string } | null;
+    contas_recebimento: { nome: string } | null;
+    venda_itens: (VendaItem & { produtos: { nome: string } | null })[];
+  };
+  const { clientes, formas_pagamento, contas_recebimento, venda_itens, ...venda } = data as unknown as Linha;
+  return {
+    ...normalizarVenda(venda),
+    cliente: clientes,
+    forma: formas_pagamento?.nome ?? null,
+    conta: contas_recebimento?.nome ?? null,
+    itens: venda_itens
+      .map(({ produtos, ...i }) => ({
+        ...i,
+        valor_unitario: Number(i.valor_unitario),
+        custo_unitario_snapshot: i.custo_unitario_snapshot == null ? null : Number(i.custo_unitario_snapshot),
+        nome: produtos?.nome ?? "Produto removido",
+      }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+  };
+}
+
+export async function buscarOpcoesVenda(db: SupabaseClient): Promise<OpcoesVenda> {
+  const [produtos, formas, contas] = await Promise.all([
+    db.from("produtos").select("id, nome, preco_sugerido").order("nome").order("id"),
+    db.from("formas_pagamento").select("id, nome, ativo, ordem").eq("ativo", true).order("ordem").order("nome"),
+    db.from("contas_recebimento").select("id, nome, ativo, ordem").eq("ativo", true).order("ordem").order("nome"),
+  ]);
+  falhou(produtos.error, "os produtos");
+  falhou(formas.error, "as formas de pagamento");
+  falhou(contas.error, "as contas");
+  const lista = (produtos.data ?? []) as { id: string; nome: string; preco_sugerido: number | null }[];
+  const { data: fotos, error } = lista.length
+    ? await db.from("produto_fotos").select(COLUNAS_FOTO).in("produto_id", lista.map((p) => p.id))
+    : { data: [], error: null };
+  falhou(error, "as fotos");
+  return {
+    produtos: lista.map((p) => ({
+      ...p,
+      preco_sugerido: p.preco_sugerido == null ? null : Number(p.preco_sugerido),
+      fotoPrincipal: escolherFotoPrincipal(((fotos ?? []) as FotoProduto[]).filter((f) => f.produto_id === p.id)),
+    })),
+    formas: (formas.data ?? []) as FormaPagamento[],
+    contas: (contas.data ?? []) as ContaRecebimento[],
+  };
 }

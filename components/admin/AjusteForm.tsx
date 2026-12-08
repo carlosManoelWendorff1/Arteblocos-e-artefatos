@@ -2,22 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { type EstadoEstoque, registrarAjuste } from "@/app/admin/estoque/actions";
+import { Opcao } from "./Opcao";
 import { Quantidade } from "./Quantidade";
 
 const MOTIVOS = ["Quebra", "Contagem", "Uso próprio", "Doação", "Outro"];
-
-function Opcao({ name, value, rotulo, checked, onChange }: { name: string; value: string; rotulo: string; checked: boolean; onChange: () => void }) {
-  return (
-    <label
-      className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-verde ${
-        checked ? "border-verde bg-verde text-superficie" : "border-borda bg-superficie text-texto"
-      }`}
-    >
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-      {rotulo}
-    </label>
-  );
-}
 
 export function AjusteForm({ produtoId }: { produtoId: string }) {
   const [estado, acao, salvando] = useActionState<EstadoEstoque, FormData>(registrarAjuste.bind(null, produtoId), {});
