@@ -24,6 +24,8 @@ export async function GET() {
   const db = await createServerSupabase();
   const { data: auth } = await db.auth.getClaims();
   if (!auth?.claims) return new NextResponse("Entre no sistema para baixar a planilha.", { status: 401 });
+  const { data: daEquipe } = await db.rpc("e_da_equipe");
+  if (daEquipe !== true) return new NextResponse("Esta conta não tem acesso à planilha.", { status: 403 });
 
   const [vendas, itens, clientes, produtos, estoque, movimentos, insumos, tracos, margens] = await Promise.all([
     tudo<{
