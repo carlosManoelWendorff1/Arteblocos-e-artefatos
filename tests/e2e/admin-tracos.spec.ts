@@ -39,6 +39,14 @@ test.describe("admin — traços", () => {
     await db().from("insumos").delete().like("nome", "Teste E2E%");
   });
 
+  test("rendimento com ponto de milhar é lido como milhar", async ({ page }) => {
+    await entrar(page, "/admin/custos/tracos/novo");
+    const rende = page.getByRole("textbox", { name: "1 betonada rende (kg de massa)" }).filter({ visible: true });
+    await rende.fill("1.200");
+    await rende.blur();
+    await expect(rende).toHaveValue("1200");
+  });
+
   test("montar traço mostra o custo", async ({ page }) => {
     await entrar(page, "/admin/custos");
     await page.getByRole("link", { name: "+ Novo traço" }).filter({ visible: true }).click();

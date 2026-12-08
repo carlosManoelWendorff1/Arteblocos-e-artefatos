@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mascaraCnpj, mascaraCpfCnpj, mascaraDecimal, mascaraInteiro, mascaraTelefone } from "@/lib/mascaras";
+import { mascaraCnpj, mascaraCpfCnpj, mascaraDecimal, mascaraInteiro, mascaraTelefone, normalizarDecimal } from "@/lib/mascaras";
 
 describe("mascaraInteiro", () => {
   it("só deixa dígitos", () => {
@@ -14,10 +14,18 @@ describe("mascaraDecimal", () => {
     expect(mascaraDecimal("abc")).toBe("");
     expect(mascaraDecimal("as12d")).toBe("12");
   });
-  it("aceita uma vírgula e troca ponto por vírgula", () => {
+  it("aceita uma vírgula", () => {
     expect(mascaraDecimal("24,5")).toBe("24,5");
-    expect(mascaraDecimal("24.5")).toBe("24,5");
     expect(mascaraDecimal("1,2,3")).toBe("1,23");
+  });
+  it("mantém o ponto enquanto a pessoa digita (pode ser milhar)", () => {
+    expect(mascaraDecimal("1.200", 3)).toBe("1.200");
+    expect(mascaraDecimal("1.500", 2)).toBe("1.500");
+    expect(mascaraDecimal("1.250,50", 2)).toBe("1.250,50");
+    expect(mascaraDecimal("24.5")).toBe("24.5");
+  });
+  it("depois da vírgula não aceita ponto", () => {
+    expect(mascaraDecimal("1,2.5", 3)).toBe("1,25");
   });
   it("limita as casas decimais", () => {
     expect(mascaraDecimal("10,999", 2)).toBe("10,99");
@@ -25,6 +33,24 @@ describe("mascaraDecimal", () => {
   });
   it("vírgula no começo vira 0,", () => {
     expect(mascaraDecimal(",5")).toBe("0,5");
+  });
+});
+
+describe("normalizarDecimal (ao sair do campo)", () => {
+  it("ponto de milhar vira número inteiro", () => {
+    expect(normalizarDecimal("1.200", 3)).toBe("1200");
+    expect(normalizarDecimal("1.500", 2)).toBe("1500");
+    expect(normalizarDecimal("1.250,50", 2)).toBe("1250,5");
+    expect(normalizarDecimal("12.345.678", 2)).toBe("12345678");
+  });
+  it("ponto que não é milhar vira vírgula decimal", () => {
+    expect(normalizarDecimal("24.5", 3)).toBe("24,5");
+    expect(normalizarDecimal("0.250", 3)).toBe("0,25");
+    expect(normalizarDecimal("1.25", 2)).toBe("1,25");
+  });
+  it("deixa vazio e vírgula pendurada como estão", () => {
+    expect(normalizarDecimal("", 2)).toBe("");
+    expect(normalizarDecimal("12,", 2)).toBe("12");
   });
 });
 

@@ -1,3 +1,6 @@
+import { formatarDecimal } from "./format";
+import { numeroBR } from "./validation/comum";
+
 /** Máscaras de digitação: recebem o que a pessoa digitou e devolvem só o que é permitido, já formatado. */
 
 export type Mascara = "inteiro" | "decimal" | "dinheiro" | "telefone" | "cpf-cnpj" | "cnpj";
@@ -8,14 +11,27 @@ export function mascaraInteiro(v: string): string {
   return digitos(v);
 }
 
-/** Dígitos e uma vírgula (ponto vira vírgula), com no máximo `casas` casas decimais. */
+/**
+ * Dígitos, pontos e uma vírgula, com no máximo `casas` casas depois da vírgula.
+ * O ponto fica como a pessoa digitou (pode ser milhar: "1.200"); quem decide é `numeroBR`,
+ * e `normalizarDecimal` mostra o valor entendido quando a pessoa sai do campo.
+ */
 export function mascaraDecimal(v: string, casas = 2): string {
-  const limpo = v.replace(/\./g, ",").replace(/[^\d,]/g, "");
+  const limpo = v.replace(/[^\d,.]/g, "");
   const i = limpo.indexOf(",");
   if (i === -1) return limpo;
   const inteiro = limpo.slice(0, i) || "0";
-  const decimal = limpo.slice(i + 1).replace(/,/g, "").slice(0, casas);
+  const decimal = limpo.slice(i + 1).replace(/[,.]/g, "").slice(0, casas);
   return `${inteiro},${decimal}`;
+}
+
+/** Ao sair do campo: reescreve como o número foi entendido ("1.200" → "1200", "24.5" → "24,5"). */
+export function normalizarDecimal(v: string, casas = 2): string {
+  const t = v.trim().replace(/,$/, "");
+  // Sem ponto não há ambiguidade: deixa como a pessoa digitou ("12,50" continua "12,50").
+  if (!t.includes(".")) return t;
+  const n = numeroBR(t);
+  return typeof n === "number" ? formatarDecimal(n, casas) : v;
 }
 
 export function mascaraTelefone(v: string): string {

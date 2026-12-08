@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { aplicarMascara, type Mascara } from "@/lib/mascaras";
+import { aplicarMascara, type Mascara, normalizarDecimal } from "@/lib/mascaras";
 
 type Props = {
   label: string;
@@ -50,6 +50,14 @@ export function Field({ label, name, defaultValue, error, type = "text", inputMo
           required={required}
           onChange={(ev) => {
             const v = mascara ? aplicarMascara(mascara, ev.target.value) : ev.target.value;
+            if (valor === undefined) ev.target.value = v;
+            onValor?.(v);
+          }}
+          onBlur={(ev) => {
+            // Mostra como o número foi entendido: "1.200" → "1200", "24.5" → "24,5".
+            if (mascara !== "decimal" && mascara !== "dinheiro") return;
+            const v = normalizarDecimal(ev.target.value, mascara === "decimal" ? 3 : 2);
+            if (v === ev.target.value) return;
             if (valor === undefined) ev.target.value = v;
             onValor?.(v);
           }}

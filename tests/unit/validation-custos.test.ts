@@ -69,6 +69,14 @@ describe("parseTracoForm", () => {
     expect(r.ok === false && r.erros.perda_percentual).toBe("A perda precisa ser menor que 100%");
   });
 
+  it("recusa rendimento pequeno demais (provável ponto de milhar lido como vírgula)", () => {
+    const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "1,2" }));
+    expect(r.ok === false && r.erros.rendimento_kg).toBe("Rendimento muito baixo. Confira se digitou em kg, por exemplo 1200");
+  });
+  it("lê rendimento com ponto de milhar", () => {
+    const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "1.200" }));
+    expect(r.ok && r.data.traco.rendimento_kg).toBe(1200);
+  });
   it("pede rendimento", () => {
     const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "" }));
     expect(r.ok === false && r.erros.rendimento_kg).toBe("Informe quanto rende uma betonada (kg)");

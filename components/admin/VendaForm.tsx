@@ -5,7 +5,7 @@ import { salvarOpcao } from "@/app/admin/configuracoes/cadastros-actions";
 import { type EstadoVenda, salvarVenda } from "@/app/admin/vendas/actions";
 import type { OpcoesVenda } from "@/lib/data/consultas-admin";
 import { formatarReais } from "@/lib/format";
-import { mascaraDecimal, mascaraInteiro } from "@/lib/mascaras";
+import { mascaraDecimal, mascaraInteiro, normalizarDecimal } from "@/lib/mascaras";
 import type { Cliente } from "@/lib/types";
 import { numeroBR } from "@/lib/validation/comum";
 import { aReceber, totalSugerido, valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
@@ -165,6 +165,7 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
                         aria-label={`Valor por peça de ${i.nome}`}
                         value={i.valor}
                         onChange={(ev) => mudarItem(i.produto_id, { valor: mascaraDecimal(ev.target.value) })}
+                        onBlur={(ev) => mudarItem(i.produto_id, { valor: normalizarDecimal(ev.target.value) })}
                         className={`${campo} w-36 pl-11`}
                       />
                     </div>
@@ -183,7 +184,7 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
         {freteCobrado && (
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
             <label htmlFor={ids.frete} className={rotulo}>Valor do frete</label>
-            <input id={ids.frete} name="frete_valor" inputMode="decimal" placeholder="0,00" value={freteValor} onChange={(ev) => setFreteValor(mascaraDecimal(ev.target.value))} className={campo} />
+            <input id={ids.frete} name="frete_valor" inputMode="decimal" placeholder="0,00" value={freteValor} onChange={(ev) => setFreteValor(mascaraDecimal(ev.target.value))} onBlur={(ev) => setFreteValor(normalizarDecimal(ev.target.value))} className={campo} />
             <Erro texto={e.frete_valor} />
           </div>
         )}
@@ -202,6 +203,10 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
             inputMode="decimal"
             value={totalDigitado ?? dinheiro(sugerido)}
             onChange={(ev) => setTotalDigitado(mascaraDecimal(ev.target.value))}
+            onBlur={(ev) => {
+              const v = normalizarDecimal(ev.target.value);
+              if (v !== ev.target.value) setTotalDigitado(v);
+            }}
             className={campo}
           />
           <Erro texto={e.total} />
@@ -263,7 +268,7 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={ids.pago} className={rotulo}>Valor pago</label>
-            <input id={ids.pago} name="valor_pago" inputMode="decimal" placeholder="0,00" value={valorPago} onChange={(ev) => setValorPago(mascaraDecimal(ev.target.value))} className={campo} />
+            <input id={ids.pago} name="valor_pago" inputMode="decimal" placeholder="0,00" value={valorPago} onChange={(ev) => setValorPago(mascaraDecimal(ev.target.value))} onBlur={(ev) => setValorPago(normalizarDecimal(ev.target.value))} className={campo} />
             <Erro texto={e.valor_pago} />
           </div>
           <div className="flex flex-col gap-1.5">

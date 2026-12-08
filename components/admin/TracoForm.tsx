@@ -6,7 +6,7 @@ import { custoBetonada, custoPorKg, margem, massaAproveitada, rendimentoPorPecas
 import { plural } from "@/lib/custos/unidades";
 import type { InsumoComUso, ProdutoMassa, TracoDetalhe } from "@/lib/data/custos";
 import { formatarDecimal, formatarReais, formatarReaisPreciso } from "@/lib/format";
-import { mascaraDecimal } from "@/lib/mascaras";
+import { mascaraDecimal, normalizarDecimal } from "@/lib/mascaras";
 import { numeroBR } from "@/lib/validation/comum";
 import { Field } from "./Field";
 import { Select } from "./Select";
@@ -108,6 +108,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
                           inputMode="decimal"
                           value={l.qtd}
                           onChange={(ev) => mudar(l.chave, { qtd: mascaraDecimal(ev.target.value, 3) })}
+                          onBlur={(ev) => mudar(l.chave, { qtd: normalizarDecimal(ev.target.value, 3) })}
                           className={`${campo} pr-20`}
                         />
                         {i && (
