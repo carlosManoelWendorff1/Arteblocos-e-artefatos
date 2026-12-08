@@ -1,7 +1,8 @@
 // Restaura um backup (pasta já descompactada) no banco e nos arquivos do Supabase.
-// Uso: node scripts/restaurar-backup.mjs <pasta-do-backup> [--prod]
-//   sem --prod: usa .env.local (projeto de desenvolvimento)
-//   com --prod: usa .env.production.local e pede para digitar RESTAURAR
+// Uso: node scripts/restaurar-backup.mjs <pasta-do-backup> [--prod | --local]
+//   sem opção: usa .env.local (projeto de desenvolvimento)
+//   --prod: usa .env.production.local e pede para digitar RESTAURAR
+//   --local: Supabase local ("npx supabase start"), para treinar a restauração sem risco
 // ATENÇÃO: apaga os dados atuais das tabelas do app antes de pôr os do backup.
 import { config } from "dotenv";
 import { spawnSync } from "node:child_process";
@@ -9,16 +10,23 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import pg from "pg";
+import { restaurarBanco } from "./restaurar-banco.mjs";
 import { urlBanco } from "./url-banco.mjs";
 
 const pasta = process.argv[2];
 const prod = process.argv.includes("--prod");
+const local = process.argv.includes("--local");
 if (!pasta || !existsSync(path.join(pasta, "dados.sql"))) {
-  throw new Error("Uso: node scripts/restaurar-backup.mjs <pasta-do-backup> [--prod]  (a pasta precisa ter dados.sql)");
+  throw new Error("Uso: node scripts/restaurar-backup.mjs <pasta-do-backup> [--prod | --local]  (a pasta precisa ter dados.sql)");
 }
-config({ path: prod ? ".env.production.local" : ".env.local", quiet: true });
+if (prod && local) throw new Error("Escolha --prod ou --local, não os dois.");
+if (local) {
+  process.env.SUPABASE_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+} else {
+  config({ path: prod ? ".env.production.local" : ".env.local", quiet: true });
+}
 
-const alvo = prod ? "PRODUÇÃO" : "desenvolvimento";
+const alvo = prod ? "PRODUÇÃO" : local ? "Supabase local" : "desenvolvimento";
 console.log(`Vai restaurar o backup de "${pasta}" no projeto de ${alvo}.`);
 console.log("Os dados atuais das tabelas do app (vendas, clientes, produtos…) serão substituídos pelos do backup.");
 if (prod) {
@@ -31,33 +39,21 @@ if (prod) {
   }
 }
 
-const cliente = new pg.Client({ connectionString: urlBanco(process.env.SUPABASE_DB_URL), ssl: { rejectUnauthorized: false } });
+const cliente = new pg.Client({
+  connectionString: local ? process.env.SUPABASE_DB_URL : urlBanco(process.env.SUPABASE_DB_URL),
+  ssl: local ? false : { rejectUnauthorized: false },
+});
 await cliente.connect();
 try {
-  // 1. Estrutura: só quando o projeto está vazio. Num projeto que já tem as tabelas, as migrações já cuidaram disso.
-  const { rows } = await cliente.query("select to_regclass('public.vendas') is not null as existe");
-  if (!rows[0].existe) {
-    console.log("Projeto vazio: criando as tabelas a partir de schema.sql…");
-    await cliente.query(readFileSync(path.join(pasta, "schema.sql"), "utf8"));
-  }
-
-  // 2. Dados: tudo numa transação. Se algo falhar, nada muda.
-  console.log("Restaurando os dados…");
-  await cliente.query("begin");
-  // Desliga as checagens de chave estrangeira durante a carga (a ordem das tabelas no arquivo não importa).
-  await cliente.query("set local session_replication_role = replica");
-  const { rows: tabelas } = await cliente.query(
-    "select format('%I.%I', schemaname, tablename) as nome from pg_tables where schemaname = 'public'",
-  );
-  if (tabelas.length) await cliente.query(`truncate ${tabelas.map((t) => t.nome).join(", ")} cascade`);
-  await cliente.query(readFileSync(path.join(pasta, "dados.sql"), "utf8"));
-  await cliente.query("commit");
-
-  const contar = async (t) => (await cliente.query(`select count(*)::int as n from public.${t}`)).rows[0].n;
-  console.log(`Produtos: ${await contar("produtos")} · Vendas: ${await contar("vendas")} · Clientes: ${await contar("clientes")}`);
+  console.log("Restaurando o banco (estrutura se precisar, dados e conferência numa transação só)…");
+  const schemaSql = path.join(pasta, "schema.sql");
+  const n = await restaurarBanco(cliente, {
+    schema: existsSync(schemaSql) ? readFileSync(schemaSql, "utf8") : "",
+    dados: readFileSync(path.join(pasta, "dados.sql"), "utf8"),
+  });
+  console.log(`Produtos: ${n.produtos} · Vendas: ${n.vendas} · Clientes: ${n.clientes}`);
 } catch (erro) {
-  await cliente.query("rollback").catch(() => {});
-  console.error("A restauração falhou e nada foi alterado no banco:", erro.message);
+  console.error(erro.message);
   process.exit(1);
 } finally {
   await cliente.end();

@@ -54,11 +54,19 @@ Use só se algo der muito errado (dados apagados por engano, projeto perdido). *
    tar xzf backup.tar.gz -C backup-restaurar
    ```
    A pasta `backup-restaurar` terá `schema.sql`, `dados.sql` e `storage/`.
-3. **Teste primeiro no projeto de desenvolvimento**:
+3. **Teste primeiro.** O jeito mais seguro é no Supabase local (Docker Desktop aberto,
+   `npx supabase start`; com `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SECRET_KEY` do
+   `npx supabase status -o env` no terminal para os arquivos):
+   ```bash
+   node scripts/restaurar-backup.mjs backup-restaurar --local
+   ```
+   Ou no projeto de desenvolvimento:
    ```bash
    node scripts/restaurar-backup.mjs backup-restaurar
    ```
    No fim, o script mostra quantos produtos, vendas e clientes ficaram. Confira se batem com o esperado.
+   Estrutura, dados e essa conferência rodam numa transação só: se der erro, o script diz
+   "nada foi alterado no banco", e é verdade.
 4. Para restaurar em **produção**:
    ```bash
    node scripts/restaurar-backup.mjs backup-restaurar --prod
