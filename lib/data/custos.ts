@@ -156,3 +156,23 @@ export async function buscarMargens(db: SupabaseClient): Promise<MargemProduto[]
     };
   });
 }
+
+export type InfoTraco = { tracoId: string; tracoNome: string; kgPorPeca: number; massaKg: number };
+
+/** Produtos com traço e massa conhecidos, para sugerir quantas peças uma betonada rende. */
+export async function buscarInfoTraco(db: SupabaseClient): Promise<Record<string, InfoTraco>> {
+  const [produtos, custos] = await Promise.all([
+    db.from("produtos").select("id, peso_kg, kg_massa_por_peca, traco_id, tracos(nome)").not("traco_id", "is", null),
+    db.from("custo_tracos").select("traco_id, massa_aproveitada_kg"),
+  ]);
+  if (produtos.error || custos.error) throw new Error("Não foi possível ler os traços dos produtos");
+  const massa = new Map((custos.data ?? []).map((c) => [c.traco_id as string, num(c.massa_aproveitada_kg)]));
+  const info: Record<string, InfoTraco> = {};
+  for (const p of produtos.data ?? []) {
+    const kg = num(p.kg_massa_por_peca) ?? num(p.peso_kg);
+    const m = massa.get(p.traco_id as string);
+    const traco = p.tracos as unknown as { nome: string } | null;
+    if (kg && kg > 0 && m && m > 0 && traco) info[p.id as string] = { tracoId: p.traco_id as string, tracoNome: traco.nome, kgPorPeca: kg, massaKg: m };
+  }
+  return info;
+}

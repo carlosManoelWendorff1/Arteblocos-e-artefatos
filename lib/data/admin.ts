@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { buscarInsumo, buscarInsumos, buscarItensPorPeca, buscarMargens, buscarProdutosMassa, buscarTraco, buscarTracos, buscarUnidades } from "./custos";
+import { buscarInfoTraco, buscarInsumo, buscarInsumos, buscarItensPorPeca, buscarMargens, buscarProdutosMassa, buscarTraco, buscarTracos, buscarUnidades } from "./custos";
 import { buscarCliente, buscarClientes, buscarEstoque, buscarEstoqueProduto, buscarMovimentos, buscarOpcoesVenda, buscarVenda, buscarVendas, contarPendencias, type FiltroVendas } from "./consultas-admin";
 
 export async function listarClientes(busca?: string) {
@@ -69,4 +69,8 @@ export async function listarItensPorPeca(produtoId: string) {
 
 export async function listarMargens() {
   return buscarMargens(await createServerSupabase());
+}
+
+export async function listarInfoTraco() {
+  return buscarInfoTraco(await createServerSupabase());
 }
