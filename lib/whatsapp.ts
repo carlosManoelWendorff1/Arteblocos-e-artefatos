@@ -13,14 +13,14 @@ type LinkOpts = { telefone: string; mensagemBase: string; produto?: string };
 export function linkWhatsApp({ telefone, mensagemBase, produto }: LinkOpts): string | null {
   const numero = normalizarTelefoneBR(telefone);
   if (!numero) return null;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensagemWhatsApp(mensagemBase, produto))}`;
+}
+
+/** O texto que o cliente vai enviar: "Olá! Vi no site e tenho interesse no *Pisante 40×40*." */
+export function mensagemWhatsApp(mensagemBase: string, produto?: string): string {
   const base = mensagemBase.trim();
-  const terminaComPontuacao = /[.!?]$/.test(base);
-  const texto = produto
-    ? `${base.replace(/[.!?]$/, "")} no *${produto}*.`
-    : terminaComPontuacao
-      ? base
-      : `${base}.`;
-  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+  if (produto) return `${base.replace(/[.!?]$/, "")} no *${produto}*.`;
+  return /[.!?]$/.test(base) ? base : `${base}.`;
 }
 
 /** "(47) 99926-6767" para mostrar na tela. Se não for um telefone válido, devolve o texto original. */
