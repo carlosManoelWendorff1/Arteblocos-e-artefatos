@@ -3,6 +3,7 @@ import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
 import { IconeSite } from "@/components/admin/Icones";
 import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { listarInsumos, listarItensPorPeca, listarTracos } from "@/lib/data/admin";
 import { listarCategoriasAdmin, obterProdutoAdmin } from "@/lib/data/produtos-admin";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { duplicarProduto } from "../actions";
@@ -12,8 +13,15 @@ export const instant = false;
 export default async function EditarProduto({ params, searchParams }: PageProps<"/admin/produtos/[id]">) {
   const { id } = await params;
   await exigirUsuario(`/admin/produtos/${id}`);
-  const [{ salvo }, produto, categorias] = await Promise.all([searchParams, obterProdutoAdmin(id), listarCategoriasAdmin()]);
+  const [{ salvo }, produto, categorias, tracos, insumos] = await Promise.all([
+    searchParams,
+    obterProdutoAdmin(id),
+    listarCategoriasAdmin(),
+    listarTracos(),
+    listarInsumos(),
+  ]);
   if (!produto) notFound();
+  const itensPorPeca = await listarItensPorPeca(produto.id);
 
   return (
     <>
@@ -37,7 +45,15 @@ export default async function EditarProduto({ params, searchParams }: PageProps<
 
         <PhotoManager produtoId={produto.id} fotos={produto.fotos} />
 
-        <ProductForm key={produto.id} produto={produto} categorias={categorias} salvo={salvo === "1"} />
+        <ProductForm
+          key={produto.id}
+          produto={produto}
+          categorias={categorias}
+          tracos={tracos}
+          insumos={insumos}
+          itensPorPeca={itensPorPeca}
+          salvo={salvo === "1"}
+        />
       </ConteudoAdmin>
     </>
   );

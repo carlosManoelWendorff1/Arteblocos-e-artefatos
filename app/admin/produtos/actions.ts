@@ -1,12 +1,13 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { TAG_CATALOGO } from "@/lib/data/catalogo";
 import { slugify, slugUnico } from "@/lib/slug";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Categoria } from "@/lib/types";
+import { parseCustoProduto } from "@/lib/validation/custos";
 import { parseProdutoForm } from "@/lib/validation/produto";
 
 export type EstadoProduto = { erros?: Record<string, string>; ok?: boolean; aviso?: string };
@@ -22,21 +23,31 @@ async function slugLivre(tabela: "produtos" | "categorias", nome: string): Promi
 export async function salvarProduto(id: string | null, _prev: EstadoProduto, fd: FormData): Promise<EstadoProduto> {
   await exigirUsuario(id ? `/admin/produtos/${id}` : "/admin/produtos/novo");
   const r = parseProdutoForm(fd);
-  if (!r.ok) return { erros: r.erros };
+  const c = parseCustoProduto(fd);
+  if (!r.ok || !c.ok) return { erros: { ...(r.ok ? {} : r.erros), ...(c.ok ? {} : c.erros) } };
+  const { itens, ...custo } = c.data;
+  const dados = { ...r.data, ...custo };
 
   const db = await createServerSupabase();
+  const gravarItens = async (produtoId: string) =>
+    (await db.rpc("definir_itens_por_peca", { p_produto: produtoId, p_itens: itens })).error;
+
   if (id) {
     // O slug não muda ao editar: links já enviados pelo WhatsApp continuam funcionando.
-    const { error } = await db.from("produtos").update(r.data).eq("id", id);
-    if (error) return { aviso: "Não foi possível salvar. Tente de novo." };
+    const { error } = await db.from("produtos").update(dados).eq("id", id);
+    if (error || (await gravarItens(id))) return { aviso: "Não foi possível salvar. Tente de novo." };
     updateTag(TAG_CATALOGO);
+    revalidatePath("/admin/custos", "layout");
     return { ok: true };
   }
 
   const slug = await slugLivre("produtos", r.data.nome);
-  const { data, error } = await db.from("produtos").insert({ ...r.data, slug }).select("id").single();
+  const { data, error } = await db.from("produtos").insert({ ...dados, slug }).select("id").single();
   if (error) return { aviso: "Não foi possível salvar. Tente de novo." };
+  // O produto já existe; se os itens por peça falharem, ela vê na tela de edição e salva de novo.
+  await gravarItens(data.id);
   updateTag(TAG_CATALOGO);
+  revalidatePath("/admin/custos", "layout");
   redirect(`/admin/produtos/${data.id}?salvo=1`);
 }
 

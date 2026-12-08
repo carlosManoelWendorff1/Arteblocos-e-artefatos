@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { custoPorUnidadeUso } from "@/lib/custos/calculo";
-import type { Insumo, PrecoAnterior, Traco, UnidadeUso } from "@/lib/types";
+import type { Insumo, PrecoAnterior, Traco, TracoItem, UnidadeUso } from "@/lib/types";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
@@ -128,4 +128,10 @@ export async function buscarProdutosMassa(db: SupabaseClient): Promise<ProdutoMa
   const { data, error } = await db.from("produtos").select("id, nome, peso_kg, kg_massa_por_peca").order("nome");
   if (error) throw new Error(`Não foi possível ler os produtos: ${error.message}`);
   return (data ?? []).map((p) => ({ id: p.id as string, nome: p.nome as string, kg: num(p.kg_massa_por_peca) ?? num(p.peso_kg) }));
+}
+
+export async function buscarItensPorPeca(db: SupabaseClient, produtoId: string): Promise<TracoItem[]> {
+  const { data, error } = await db.from("produto_itens_por_peca").select("insumo_id, quantidade").eq("produto_id", produtoId);
+  if (error) throw new Error(`Não foi possível ler os itens por peça: ${error.message}`);
+  return (data ?? []).map((i) => ({ insumo_id: i.insumo_id as string, quantidade: Number(i.quantidade) }));
 }
