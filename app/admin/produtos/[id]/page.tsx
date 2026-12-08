@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
 import { IconeSite } from "@/components/admin/Icones";
+import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { listarCategoriasAdmin, obterProdutoAdmin } from "@/lib/data/produtos-admin";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
@@ -34,10 +35,7 @@ export default async function EditarProduto({ params, searchParams }: PageProps<
           </form>
         </div>
 
-        <section className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5">
-          <h2 className="font-display text-[24px] leading-none font-semibold text-verde">Fotos</h2>
-          {produto.fotos.length === 0 && <p className="text-texto-suave">Nenhuma foto ainda.</p>}
-        </section>
+        <PhotoManager produtoId={produto.id} fotos={produto.fotos} />
 
         <ProductForm key={produto.id} produto={produto} categorias={categorias} salvo={salvo === "1"} />
       </ConteudoAdmin>

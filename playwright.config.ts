@@ -5,6 +5,7 @@ config({ path: ".env.local", quiet: true });
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/preparar.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,

@@ -86,3 +86,66 @@ export async function criarCategoria(nome: string): Promise<Categoria | { erro: 
   updateTag(TAG_CATALOGO);
   return data as Categoria;
 }
+
+// ---------- Fotos ----------
+
+const TIPOS_FOTO = ["estudio", "ambiente", "medidas"] as const;
+type TipoFoto = (typeof TIPOS_FOTO)[number];
+
+export async function registrarFoto(
+  produtoId: string,
+  foto: { caminho: string; tipo: TipoFoto; w: number; h: number },
+): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/produtos/${produtoId}`);
+  if (!TIPOS_FOTO.includes(foto.tipo)) return { erro: "Tipo de foto inválido" };
+  // O arquivo tem de estar na pasta do próprio produto.
+  if (!new RegExp(`^${produtoId}/[\\w-]+\\.(webp|jpg|png)$`).test(foto.caminho)) return { erro: "Caminho inválido" };
+
+  const db = await createServerSupabase();
+  const { data: ultima } = await db
+    .from("produto_fotos")
+    .select("ordem")
+    .eq("produto_id", produtoId)
+    .eq("tipo", foto.tipo)
+    .order("ordem", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await db.from("produto_fotos").insert({
+    produto_id: produtoId,
+    caminho: foto.caminho,
+    tipo: foto.tipo,
+    ordem: (ultima?.ordem ?? -1) + 1,
+    largura: Math.round(foto.w),
+    altura: Math.round(foto.h),
+  });
+  if (error) {
+    await db.storage.from("fotos-produtos").remove([foto.caminho]);
+    return { erro: "Não foi possível salvar a foto. Tente de novo." };
+  }
+  updateTag(TAG_CATALOGO);
+  return {};
+}
+
+export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
+  await exigirUsuario("/admin/produtos");
+  const db = await createServerSupabase();
+  const { data: foto } = await db.from("produto_fotos").select("caminho").eq("id", fotoId).maybeSingle();
+  if (!foto) return {};
+  const { error } = await db.from("produto_fotos").delete().eq("id", fotoId);
+  if (error) return { erro: "Não foi possível remover a foto." };
+  // Se o arquivo não sair do Storage, a foto já não aparece em lugar nenhum; não vale travar a mãe por isso.
+  await db.storage.from("fotos-produtos").remove([foto.caminho]);
+  updateTag(TAG_CATALOGO);
+  return {};
+}
+
+export async function reordenarFotos(produtoId: string, ids: string[]): Promise<{ erro?: string }> {
+  await exigirUsuario(`/admin/produtos/${produtoId}`);
+  const db = await createServerSupabase();
+  const resultados = await Promise.all(
+    ids.map((id, ordem) => db.from("produto_fotos").update({ ordem }).eq("id", id).eq("produto_id", produtoId)),
+  );
+  if (resultados.some((r) => r.error)) return { erro: "Não foi possível mudar a ordem." };
+  updateTag(TAG_CATALOGO);
+  return {};
+}

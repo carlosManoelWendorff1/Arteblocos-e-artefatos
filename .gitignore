@@ -43,3 +43,6 @@ next-env.d.ts
 !.env.example
 /test-results/
 /playwright-report/
+
+# gerado pelos testes (tests/e2e/preparar.ts)
+/tests/e2e/fixtures/grande.jpg
