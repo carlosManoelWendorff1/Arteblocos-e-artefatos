@@ -71,7 +71,8 @@ export async function criarCategoria(nome: string): Promise<Categoria | { erro: 
   const limpo = nome.trim();
   if (!limpo) return { erro: "Escreva o nome da categoria" };
   const db = await createServerSupabase();
-  const { data: ultima } = await db.from("categorias").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+  const { data: ultima, error: erroOrdem } = await db.from("categorias").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+  if (erroOrdem) return falha("produtos.criarCategoria", erroOrdem, { erro: "Não foi possível criar a categoria. Tente de novo." });
   const slug = await slugLivre("categorias", limpo);
   const { data, error } = await db
     .from("categorias")
@@ -98,7 +99,7 @@ export async function registrarFoto(
   if (!new RegExp(`^${produtoId}/[\\w-]+\\.(webp|jpg|png)$`).test(foto.caminho)) return { erro: "Caminho inválido" };
 
   const db = await createServerSupabase();
-  const { data: ultima } = await db
+  const { data: ultima, error: erroOrdem } = await db
     .from("produto_fotos")
     .select("ordem")
     .eq("produto_id", produtoId)
@@ -106,6 +107,10 @@ export async function registrarFoto(
     .order("ordem", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (erroOrdem) {
+    await removerArquivo("fotos-produtos", foto.caminho, "produtos.registrarFoto");
+    return falha("produtos.registrarFoto", erroOrdem, { erro: "Não foi possível salvar a foto. Tente de novo." });
+  }
   const { error } = await db.from("produto_fotos").insert({
     produto_id: produtoId,
     caminho: foto.caminho,
@@ -141,10 +146,8 @@ export async function removerFoto(fotoId: string): Promise<{ erro?: string }> {
 export async function reordenarFotos(produtoId: string, ids: string[]): Promise<{ erro?: string }> {
   await exigirUsuario(`/admin/produtos/${produtoId}`);
   const db = await createServerSupabase();
-  const resultados = await Promise.all(
-    ids.map((id, ordem) => db.from("produto_fotos").update({ ordem }).eq("id", id).eq("produto_id", produtoId)),
-  );
-  if (resultados.some((r) => r.error)) return { erro: "Não foi possível mudar a ordem." };
+  const { error } = await db.rpc("reordenar_fotos", { p_produto: produtoId, p_ids: ids });
+  if (error) return falha("produtos.reordenarFotos", error, { erro: "Não foi possível mudar a ordem." });
   updateTag(TAG_CATALOGO);
   return {};
 }

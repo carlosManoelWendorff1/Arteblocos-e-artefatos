@@ -31,7 +31,8 @@ export async function salvarOpcao(
     error = r.error;
     if (!error && nadaMudou(r.data)) return { erro: AVISO_SUMIU };
   } else {
-    const { data: ultima } = await db.from(tabela).select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+    const { data: ultima, error: erroOrdem } = await db.from(tabela).select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+    if (erroOrdem) return falha("configuracoes.salvarOpcao", erroOrdem, { erro: "Não foi possível salvar. Tente de novo." });
     const r = await db.from(tabela as "unidades_uso").insert({ nome: limpo, ordem: (ultima?.ordem ?? 0) + 1, ...extra }).select("id").single();
     error = r.error;
     novoId = r.data?.id;

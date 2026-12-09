@@ -525,6 +525,12 @@ isOneToOne: false
 "registrar_producao":
 { Args: { "p_betonadas": number,"p_chave"?: string,"p_data": string,"p_itens": Json,"p_observacao": string }; Returns: string
                            },
+"reordenar_fotos":
+{ Args: { "p_ids": (string)[],"p_produto": string }; Returns: undefined
+                           },
+"reordenar_perguntas":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
 "salvar_produto":
 { Args: { "p_id": string,"p_itens": Json,"p_produto": Json }; Returns: string
                            },

@@ -55,7 +55,8 @@ export async function adicionarPergunta(_prev: EstadoTexto, fd: FormData): Promi
   const p = lerPergunta(fd);
   if ("erro" in p) return p;
   const db = await createServerSupabase();
-  const { data: ultima } = await db.from("perguntas_frequentes").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+  const { data: ultima, error: erroOrdem } = await db.from("perguntas_frequentes").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
+  if (erroOrdem) return falha("site.adicionarPergunta", erroOrdem, falhou);
   const { error } = await db.from("perguntas_frequentes").insert({ ...p, ordem: (ultima?.ordem ?? 0) + 1 });
   if (error) return falha("site.adicionarPergunta", error, falhou);
   publicado();
@@ -94,8 +95,7 @@ export async function moverPergunta(id: string, direcao: -1 | 1): Promise<Estado
   if (i < 0 || j < 0 || j >= data.length) return {};
   const lista = [...data];
   [lista[i], lista[j]] = [lista[j], lista[i]];
-  const resultados = await Promise.all(lista.map((p, ordem) => db.from("perguntas_frequentes").update({ ordem }).eq("id", p.id)));
-  const erroOrdem = resultados.find((r) => r.error)?.error;
+  const { error: erroOrdem } = await db.rpc("reordenar_perguntas", { p_ids: lista.map((p) => p.id) });
   if (erroOrdem) return falha("site.moverPergunta", erroOrdem, falhou);
   publicado();
   return {};
