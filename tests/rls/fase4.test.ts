@@ -1,4 +1,4 @@
-// B9: reordenar perguntas numa chamada só, e visitante não consegue.
+// Fase 4: B9 reordenar numa chamada só; B6 perfis só leitura para quem está logado.
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { semErro } from "../sem-erro";
@@ -34,4 +34,11 @@ it("equipe reordena as perguntas de uma vez", async () => {
 it("visitante não reordena", async () => {
   const { error } = await visitante.rpc("reordenar_perguntas", { p_ids: ids });
   expect(error).not.toBeNull();
+});
+
+// B6: ninguém logado altera perfis pela API (o app não usa; só o painel/service_role).
+it("usuário logado não tem permissão de alterar perfis", async () => {
+  const { data: u } = await logado.auth.getUser();
+  const { error } = await logado.from("perfis").update({ nome: "x" }).eq("id", u.user!.id);
+  expect(error?.code).toBe("42501");
 });
