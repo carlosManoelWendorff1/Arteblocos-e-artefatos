@@ -26,8 +26,8 @@ com data anterior à última.
   roda com o banco novo. Na prática: só *acrescente* (coluna nova com valor padrão, tabela nova,
   função nova com parâmetro opcional). Para remover ou renomear algo, faça em dois PRs: o
   primeiro para de usar, o segundo remove.
-- O `next build` lê o banco de produção **antes** da migração rodar. Se uma página gerada no build
-  precisar de uma coluna nova, publique a migração num PR antes do código que usa. A integração Git da própria Vercel fica desligada (`vercel.json` → `git.deploymentEnabled: false`), para não publicar sem passar nos testes.
+- A publicação aplica a migração **antes** do `next build` (que lê o banco de produção para montar
+  as páginas), então o código novo já encontra as colunas novas. A integração Git da própria Vercel fica desligada (`vercel.json` → `git.deploymentEnabled: false`), para não publicar sem passar nos testes.
 
 ## Configuração (uma vez)
 

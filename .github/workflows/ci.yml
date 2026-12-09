@@ -89,17 +89,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
-      # Ordem: build primeiro, banco depois, publicar por último. Se o build falhar, nada muda em
-      # produção. Entre o banco e a publicação, o código antigo roda com o banco novo por alguns
-      # segundos: por isso cada migração precisa funcionar com o código anterior (docs/deploy.md).
-      - name: Build na Vercel (com as variáveis de produção de lá)
-        run: |
-          npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      # Ordem: banco primeiro, build depois, publicar por último. O build lê o banco de produção
+      # para montar as páginas, então precisa das colunas novas já aplicadas. Cada migração
+      # precisa funcionar com o código anterior (docs/deploy.md): se o build falhar depois dela,
+      # o site no ar continua funcionando com o banco novo.
       - name: Aplicar migrações novas no banco de produção
         run: node scripts/db-push.mjs --prod
         env:
           # Use a URL do "Session pooler" (o endereço direto do Supabase só funciona por IPv6).
           SUPABASE_DB_URL: ${{ secrets.PROD_SUPABASE_DB_URL }}
+      - name: Build na Vercel (com as variáveis de produção de lá)
+        run: |
+          npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Publicar
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
