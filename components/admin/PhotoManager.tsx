@@ -33,7 +33,14 @@ export function PhotoManager({ produtoId, fotos }: { produtoId: string; fotos: F
         .storage.from("fotos-produtos")
         .upload(caminho, blob, { contentType: blob.type, cacheControl: "31536000" });
       if (error) throw new Error("Não foi possível enviar a foto. Confira a internet e tente de novo.");
-      const r = await registrarFoto(produtoId, { caminho, tipo, w, h });
+      let r: { erro?: string };
+      try {
+        r = await registrarFoto(produtoId, { caminho, tipo, w, h });
+      } catch {
+        // O registro nem chegou ao servidor: apaga o arquivo para não ficar foto pública sem dono.
+        await createBrowserSupabase().storage.from("fotos-produtos").remove([caminho]);
+        throw new Error("Não foi possível salvar a foto. Confira a internet e tente de novo.");
+      }
       if (r.erro) throw new Error(r.erro);
       router.refresh();
     } catch (e) {
