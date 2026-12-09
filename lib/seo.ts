@@ -10,7 +10,16 @@ export const NOME_EMPRESA = "arteblocos e artefatos";
  */
 export function urlDoSite(): string {
   const definida = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (definida) return definida.replace(/\/+$/, "");
+  if (definida) {
+    const comProtocolo = /^https?:\/\//i.test(definida) ? definida : `https://${definida}`;
+    try {
+      const url = new URL(comProtocolo);
+      if (url.hostname.includes(".") || url.hostname === "localhost") return comProtocolo.replace(/\/+$/, "");
+    } catch {
+      // cai no aviso abaixo
+    }
+    console.error(`NEXT_PUBLIC_SITE_URL inválido (${definida}); usando o endereço padrão.`);
+  }
   return process.env.NODE_ENV === "production" ? PRODUCAO : "http://localhost:3000";
 }
 

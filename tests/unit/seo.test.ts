@@ -35,6 +35,18 @@ describe("urlDoSite", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(urlDoSite()).toBe("http://localhost:3000");
   });
+
+  it("domínio sem https:// ganha o https (antes derrubava todas as páginas)", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "www.arteblocos.com.br");
+    expect(urlDoSite()).toBe("https://www.arteblocos.com.br");
+  });
+
+  it("valor que não é endereço é ignorado e cai no padrão", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "não sei ainda");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(urlDoSite()).toBe("https://arteblocos-e-artefatos.vercel.app");
+  });
 });
 
 describe("enderecoPostal", () => {
