@@ -197,3 +197,16 @@ describe("chave de envio e versão (não gravar em dobro, não sobrescrever)", (
     expect(r.ok && r.data.chave_envio).toBe(CHAVE);
   });
 });
+
+describe("data que não existe no calendário", () => {
+  it("31 de fevereiro é recusado na venda e na produção", async () => {
+    const { parseVendaForm } = await import("@/lib/validation/venda");
+    const { parseProducaoForm } = await import("@/lib/validation/movimento");
+    const fd = new FormData();
+    fd.set("data", "2026-02-31");
+    const venda = parseVendaForm(fd);
+    const producao = parseProducaoForm(fd);
+    expect(venda.ok ? null : venda.erros.data).toBe("Data inválida");
+    expect(producao.ok ? null : producao.erros.data).toBe("Data inválida");
+  });
+});

@@ -1,5 +1,5 @@
 import { hojeSP } from "@/lib/datas";
-import { chaveEnvio, type Resultado, texto, textoOuNull } from "./comum";
+import { chaveEnvio, dataValida, type Resultado, texto, textoOuNull } from "./comum";
 
 export type AjusteInput = { produto_id: string; quantidade: number; motivo: string; chave_envio: string | null };
 
@@ -44,7 +44,7 @@ export function parseProducaoForm(fd: FormData): Resultado<ProducaoInput> {
   if (itens.length === 0) erros.itens = "Escolha pelo menos um produto";
 
   const data = texto(fd, "data") || hojeSP();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.data = "Data inválida";
+  if (!dataValida(data)) erros.data = "Data inválida";
 
   const betBruto = texto(fd, "betonadas");
   const betonadas = betBruto ? Number(betBruto) : null;

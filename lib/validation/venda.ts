@@ -1,5 +1,5 @@
 import { hojeSP } from "@/lib/datas";
-import { chaveEnvio, marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
+import { chaveEnvio, dataValida, marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
 
 export type VendaItemInput = { produto_id: string; quantidade: number; valor_unitario: number };
 
@@ -57,7 +57,7 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
   if (produtos.length === 0) erros.itens = "Adicione pelo menos um produto";
 
   const data = texto(fd, "data") || hojeSP();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.data = "Data inválida";
+  if (!dataValida(data)) erros.data = "Data inválida";
 
   const frete_cobrado = marcado(fd, "frete_cobrado");
   const frete_valor = frete_cobrado ? valor(texto(fd, "frete_valor"), erros, "frete_valor") : 0;
