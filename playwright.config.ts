@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
+  // Teste que só passa na segunda tentativa reprova o CI: instabilidade aparece em vez de sumir.
+  failOnFlakyTests: !!process.env.CI,
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: "http://localhost:3000",

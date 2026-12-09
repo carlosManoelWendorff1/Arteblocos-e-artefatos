@@ -155,7 +155,8 @@ test.describe("admin — sugestão da betonada", () => {
 
   test.afterAll(async () => {
     const c = db();
-    for (const { id, slug: _slug, ...resto } of originais) await c.from("produtos").update(resto).eq("id", id);
+    // Volta cada produto ao que era (o slug vai junto com o mesmo valor, sem efeito).
+    for (const { id, ...resto } of originais) await semErro(c.from("produtos").update(resto).eq("id", id as string));
     const { data: tracos } = await c.from("tracos").select("id").like("nome", "Teste E2E%");
     const ids = (tracos ?? []).map((t) => t.id);
     if (ids.length) {
