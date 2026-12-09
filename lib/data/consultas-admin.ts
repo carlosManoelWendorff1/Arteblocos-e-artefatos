@@ -2,21 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Cliente, ContaRecebimento, EstoqueProduto, FormaPagamento, FotoProduto, MovimentoEstoque, Venda, VendaItem } from "@/lib/types";
 import { aReceber } from "@/lib/vendas/calculo";
 import { escolherFotoPrincipal } from "./consultas-catalogo";
+import { COLUNAS_FOTO, falhou, termoBusca } from "./comum";
 import { lerTudo } from "./paginar";
+
+export { termoBusca };
 
 const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em";
 
 export type VendaResumo = { id: string; data: string; total: number; cancelada: boolean };
 export type ClienteDetalhe = Cliente & { vendas: VendaResumo[] };
-
-function falhou(error: { message: string } | null, oQue: string): void {
-  if (error) throw new Error(`Não foi possível ler ${oQue}: ${error.message}`);
-}
-
-/** Termo seguro para ilike/or do PostgREST (tira curingas e separadores). */
-export function termoBusca(busca?: string): string {
-  return (busca ?? "").trim().replace(/[%_,()*]/g, " ").trim();
-}
 
 export async function buscarClientes(db: SupabaseClient, busca?: string): Promise<Cliente[]> {
   const termo = termoBusca(busca);
@@ -57,7 +51,6 @@ export async function buscarCliente(db: SupabaseClient, id: string): Promise<Cli
 
 export type EstoqueComFoto = EstoqueProduto & { fotoPrincipal: FotoProduto | null };
 
-const COLUNAS_FOTO = "id, produto_id, caminho, tipo, ordem, largura, altura";
 
 /** Abaixo do mínimo, ou negativo (vendeu mais do que tinha registrado). */
 export function estoqueBaixo(p: Pick<EstoqueProduto, "quantidade" | "estoque_minimo">): boolean {
