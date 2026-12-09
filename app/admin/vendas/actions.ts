@@ -42,7 +42,7 @@ export async function marcarVenda(id: string, campo: CampoMarcavel, valor: boole
   await exigirUsuario("/admin/vendas");
   if (!CAMPOS_MARCAVEIS.includes(campo)) return { erro: "Campo inválido" };
   const db = await createServerSupabase();
-  let mudanca: Record<string, unknown> = { [campo]: valor };
+  let mudanca: Partial<Record<CampoMarcavel, boolean>> & { valor_pago?: number } = { [campo]: valor };
   if (campo === "pago") {
     const { data, error } = await db.from("vendas").select("total, valor_pago").eq("id", id).single();
     if (error) return falha("vendas.marcarVenda", error, { erro: "Venda não encontrada" });

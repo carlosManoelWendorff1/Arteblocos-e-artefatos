@@ -42,7 +42,7 @@ export async function salvarTextoCategoria(id: string, _prev: EstadoTexto, fd: F
   return { ok: true };
 }
 
-function lerPergunta(fd: FormData): { pergunta: string; resposta: string } | EstadoTexto {
+function lerPergunta(fd: FormData): { pergunta: string; resposta: string } | { erro: string } {
   const pergunta = limpo(fd, "pergunta");
   const resposta = limpo(fd, "resposta");
   if (!pergunta || !resposta) return { erro: "Escreva a pergunta e a resposta." };

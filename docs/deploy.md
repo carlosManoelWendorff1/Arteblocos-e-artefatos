@@ -17,6 +17,8 @@ com data anterior à última.
 
 ## Regras para migrações
 
+- **Depois de criar uma migração**, rode `npm run tipos` (com o Supabase local ligado) para
+  atualizar `lib/supabase/database.types.ts`; o `tsc` aponta o código que ficou incompatível.
 - **Nunca edite uma migração que já está na `main`.** Ela pode já ter rodado em produção; a
   mudança nunca chegaria lá. Crie uma migração nova.
 - **Cada migração precisa funcionar com o código anterior.** Entre aplicar o banco e publicar o

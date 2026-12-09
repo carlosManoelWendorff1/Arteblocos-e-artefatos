@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import type { Banco } from "./banco";
 
 const url = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -12,7 +13,7 @@ export async function createServerSupabase() {
   // Dados do admin são sempre por requisição: nunca pré-renderizar (evita o aviso de Date.now() no dev).
   await connection();
   const store = await cookies();
-  return createServerClient(url(), publishableKey(), {
+  return createServerClient<Banco>(url(), publishableKey(), {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (lista) => {
@@ -28,5 +29,5 @@ export async function createServerSupabase() {
 
 /** Cliente de visitante (sem cookies), seguro para leituras públicas em cache. */
 export function createPublicSupabase() {
-  return createClient(url(), publishableKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient<Banco>(url(), publishableKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 }
