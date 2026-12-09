@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { type EstadoEmpresa, salvarEmpresa } from "@/app/admin/configuracoes/actions";
 import type { EmpresaConfig } from "@/lib/types";
 import { formatarTelefone, mensagemWhatsApp } from "@/lib/whatsapp";
+import { urlFoto } from "@/lib/fotos";
+import { ACCEPT } from "@/lib/images";
 import { Field } from "./Field";
 
 export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfig; produtoExemplo: string }) {
@@ -67,6 +69,36 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
           <Field label="CNPJ" name="cnpj" mascara="cnpj" defaultValue={empresa.cnpj} />
         </div>
         <Field label="Endereço" name="endereco" defaultValue={empresa.endereco} dica="Aparece no rodapé e no mapa do site." />
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
+        <legend className="float-left mb-1 font-display text-[24px] leading-none font-semibold text-verde">Quem fez o site</legend>
+        <p className="-mt-1 text-[15px] text-texto-suave">Aparece no fim do rodapé, com link. Deixe o nome vazio para não mostrar.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nome de quem fez o site" name="credito_nome" defaultValue={empresa.credito_nome} placeholder="Ex.: Analog Software" />
+          <Field
+            label="Link do portfólio"
+            name="credito_link"
+            defaultValue={empresa.credito_link}
+            error={e.credito_link}
+            placeholder="analogsoftware.com.br"
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="credito_logo" className="text-[14px] font-medium text-texto-suave">Logo de quem fez o site</label>
+          {empresa.credito_logo && (
+            // eslint-disable-next-line @next/next/no-img-element -- prévia pequena no admin
+            <img src={urlFoto(empresa.credito_logo)} alt="" className="h-12 w-auto self-start rounded bg-verde-escuro p-2" />
+          )}
+          <input id="credito_logo" name="credito_logo" type="file" accept={ACCEPT} aria-invalid={e.credito_logo ? true : undefined} className="text-[15px]" />
+          {e.credito_logo && <p className="text-[14px] font-medium text-alerta">{e.credito_logo}</p>}
+          <p className="text-[13px] text-texto-suave">PNG com fundo transparente fica melhor (o rodapé é verde-escuro). Até 800 KB.</p>
+          {empresa.credito_logo && (
+            <label className="flex items-center gap-2 text-[15px]">
+              <input type="checkbox" name="credito_logo_remover" /> Tirar o logo
+            </label>
+          )}
+        </div>
       </fieldset>
 
       <div className="sticky bottom-20 z-10 flex flex-col gap-2 rounded-lg bg-fundo/95 py-2 backdrop-blur lg:bottom-0">

@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"config_empresa": {
                   Row: {
-                    "atualizado_em": string,"cnpj": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
+                    "atualizado_em": string,"cnpj": string | null,"credito_link": string | null,"credito_logo": string | null,"credito_nome": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Update: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Relationships: [
                     

@@ -57,7 +57,7 @@ Os segredos `DEV_SUPABASE_SECRET_KEY`, `E2E_EMAIL` e `E2E_SENHA` não são mais 
      formulário de `/entrar` precisa mostrar o desafio; peça essa mudança no código antes).
    - *Authentication → Rate Limits*: conferir o limite de tentativas de login por IP
      (o padrão já freia tentativas em massa).
-   - Recomendado: ligar a **verificação em duas etapas (MFA/TOTP)** para a conta de admin.
+   - Verificação em duas etapas (MFA) ficou **de fora** de propósito: quem usa o admin são os donos, e o código no celular atrapalharia mais do que ajudaria. A proteção fica na senha forte.
    - "Allow new users to sign up" fica **desligado**: só o admin entra.
 
 ## Rodar os testes no banco local (igual ao CI)

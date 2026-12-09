@@ -45,6 +45,11 @@ export type EmpresaConfig = {
   cnpj: string | null;
   /** História da família, na página Sobre. Vazio = texto padrão. */
   sobre: string | null;
+  /** Quem fez o site, no rodapé. Sem nome, o crédito não aparece. */
+  credito_nome: string | null;
+  credito_link: string | null;
+  /** Caminho do logo no bucket fotos-produtos. */
+  credito_logo: string | null;
 };
 
 /** Produto completo, como o admin vê (inclui preço e estoque mínimo). */

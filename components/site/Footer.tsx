@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import type { EmpresaConfig } from "@/lib/types";
+import { urlFoto } from "@/lib/fotos";
 import { linkFacebook } from "@/lib/seo";
 import { contatosWhatsApp } from "@/lib/whatsapp";
 
@@ -46,6 +47,32 @@ export function Footer({ empresa }: { empresa: EmpresaConfig }) {
         arteblocos e artefatos — produção artesanal
         {empresa.cnpj ? ` · CNPJ ${empresa.cnpj}` : ""}
       </p>
+      {empresa.credito_nome && <Credito nome={empresa.credito_nome} link={empresa.credito_link} logo={empresa.credito_logo} />}
     </footer>
+  );
+}
+
+/** "Site feito por" — quem desenvolveu o site, configurado em Configurações → Quem fez o site. */
+function Credito({ nome, link, logo }: { nome: string; link: string | null; logo: string | null }) {
+  const conteudo = (
+    <>
+      {logo && (
+        // eslint-disable-next-line @next/next/no-img-element -- logo pequeno, tamanho livre
+        <img src={urlFoto(logo)} alt="" className="h-6 w-auto" loading="lazy" />
+      )}
+      <span>{nome}</span>
+    </>
+  );
+  return (
+    <p className="flex items-center justify-center gap-2 pb-24 text-xs opacity-60 md:pb-4">
+      Site feito por
+      {link ? (
+        <a href={link} target="_blank" rel="noopener" className="inline-flex items-center gap-2 underline-offset-4 hover:underline hover:opacity-100">
+          {conteudo}
+        </a>
+      ) : (
+        <span className="inline-flex items-center gap-2">{conteudo}</span>
+      )}
+    </p>
   );
 }
