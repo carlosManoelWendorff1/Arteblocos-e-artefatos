@@ -40,3 +40,13 @@ export function dataValida(data: string): boolean {
   const d = new Date(`${data}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === data;
 }
+
+export const ehUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/** Arquivo enviado fica em "<id do dono>/<nome>.<ext>"; nada de outra pasta ou subpasta. */
+export function caminhoDoDono(dono: string, caminho: string, extensoes: string[]): boolean {
+  if (!ehUuid(dono) || !caminho.startsWith(`${dono}/`)) return false;
+  const nome = caminho.slice(dono.length + 1);
+  const m = /^[\w-]+\.([a-z0-9]+)$/.exec(nome);
+  return m !== null && extensoes.includes(m[1]);
+}

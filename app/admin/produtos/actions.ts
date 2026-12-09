@@ -1,5 +1,6 @@
 "use server";
 
+import { caminhoDoDono } from "@/lib/validation/comum";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { TAG_CATALOGO } from "@/lib/data/catalogo";
@@ -96,7 +97,7 @@ export async function registrarFoto(
   await exigirUsuario(`/admin/produtos/${produtoId}`);
   if (!TIPOS_FOTO.includes(foto.tipo)) return { erro: "Tipo de foto inválido" };
   // O arquivo tem de estar na pasta do próprio produto.
-  if (!new RegExp(`^${produtoId}/[\\w-]+\\.(webp|jpg|png)$`).test(foto.caminho)) return { erro: "Caminho inválido" };
+  if (!caminhoDoDono(produtoId, foto.caminho, ["webp", "jpg", "png"])) return { erro: "Caminho inválido" };
 
   const db = await createServerSupabase();
   const { data: ultima, error: erroOrdem } = await db

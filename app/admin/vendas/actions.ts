@@ -1,5 +1,6 @@
 "use server";
 
+import { caminhoDoDono } from "@/lib/validation/comum";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
@@ -72,7 +73,7 @@ export async function cancelarVenda(id: string): Promise<{ erro?: string }> {
 export async function registrarNotaPdf(vendaId: string, caminho: string): Promise<{ erro?: string }> {
   await exigirUsuario(`/admin/vendas/${vendaId}`);
   // O arquivo tem de estar na pasta da própria venda.
-  if (!new RegExp(`^${vendaId}/[\\w-]+\\.pdf$`).test(caminho)) return { erro: "Caminho inválido" };
+  if (!caminhoDoDono(vendaId, caminho, ["pdf"])) return { erro: "Caminho inválido" };
   const db = await createServerSupabase();
   const { data: antiga } = await db.from("vendas").select("nota_pdf_caminho").eq("id", vendaId).maybeSingle();
   // Só guarda o arquivo; a marcação "Nota emitida" fica com o formulário da venda (senão um salvar depois desfaria).
