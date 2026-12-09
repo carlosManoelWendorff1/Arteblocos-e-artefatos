@@ -6,7 +6,8 @@ import { Trilha } from "@/components/site/Trilha";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 import { listarCategorias, listarProdutosPublicos, obterEmpresa } from "@/lib/data/catalogo";
 
-// Bloqueia em vez de fazer streaming: categoria inexistente responde 404 de verdade.
+// Slug inexistente: no next dev responde 404; no build (cacheComponents) a casca já saiu com 200,
+// então o Next marca a página com noindex. O Google não indexa. Ver docs de loading → Status codes.
 export const instant = false;
 
 async function categoriaDe(slug: string) {

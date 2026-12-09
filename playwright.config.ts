@@ -21,5 +21,12 @@ export default defineConfig({
   projects: [
     { name: "celular", use: { ...devices["Pixel 7"], browserName: "chromium" } },
   ],
-  webServer: { command: "npm run dev", url: "http://localhost:3000", reuseExistingServer: !process.env.CI, timeout: 180_000 },
+  // E2E_BUILD=1 testa o mesmo build que vai para produção (next build + next start), como no CI.
+  // Sem ele, roda no next dev, que recarrega sozinho enquanto você mexe no código.
+  webServer: {
+    command: process.env.E2E_BUILD ? "npm run build && npm run start" : "npm run dev",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI,
+    timeout: process.env.E2E_BUILD ? 600_000 : 180_000,
+  },
 });

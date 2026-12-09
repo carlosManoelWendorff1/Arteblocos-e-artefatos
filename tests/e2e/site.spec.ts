@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { esperarNaoEncontrada } from "./ajuda";
 
 test.describe("site público", () => {
   test("início mostra produtos do seed e nenhum preço", async ({ page }) => {
@@ -33,7 +34,7 @@ test.describe("site público", () => {
 
   test("produto oculto dá 404", async ({ page }) => {
     const resposta = await page.goto("/produtos/produto-oculto-seed");
-    expect(resposta?.status()).toBe(404);
+    await esperarNaoEncontrada(page, resposta);
     await expect(page.getByText("Produto não encontrado")).toBeVisible();
   });
 });

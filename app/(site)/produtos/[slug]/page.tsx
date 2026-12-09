@@ -10,7 +10,8 @@ import { listarProdutosPublicos, obterEmpresa, obterProdutoPublico } from "@/lib
 import { urlFoto } from "@/lib/fotos";
 import { NOME_EMPRESA } from "@/lib/seo";
 
-// Bloqueia em vez de fazer streaming: assim um produto oculto ou inexistente responde 404 de verdade
+// Slug inexistente: no next dev responde 404; no build (cacheComponents) a casca já saiu com 200,
+// então o Next marca a página com noindex. O Google não indexa. Ver docs de loading → Status codes.
 // (com streaming o status já teria saído como 200). Os produtos são pré-gerados e os dados ficam em cache.
 export const instant = false;
 
