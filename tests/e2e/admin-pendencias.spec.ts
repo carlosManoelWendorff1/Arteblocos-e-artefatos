@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -21,8 +22,8 @@ test.describe("admin — pendências e cadastros", () => {
 
   test.afterAll(async () => {
     const c = db();
-    await c.from("vendas").delete().like("observacao", "Teste E2E%");
-    await c.from("formas_pagamento").delete().like("nome", "Teste E2E%");
+    await semErro(c.from("vendas").delete().like("observacao", "Teste E2E%"));
+    await semErro(c.from("formas_pagamento").delete().like("nome", "Teste E2E%"));
   });
 
   test("pendência leva à lista filtrada", async ({ page }) => {

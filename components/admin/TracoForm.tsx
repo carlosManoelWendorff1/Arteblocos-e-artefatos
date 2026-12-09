@@ -6,7 +6,7 @@ import { custoBetonada, custoPorKg, margem, massaAproveitada, rendimentoPorPecas
 import { plural } from "@/lib/custos/unidades";
 import type { InsumoComUso, ProdutoMassa, TracoDetalhe } from "@/lib/data/custos";
 import { formatarDecimal, formatarReais, formatarReaisPreciso } from "@/lib/format";
-import { mascaraDecimal } from "@/lib/mascaras";
+import { mascaraDecimal, normalizarDecimal } from "@/lib/mascaras";
 import { numeroBR } from "@/lib/validation/comum";
 import { Field } from "./Field";
 import { Select } from "./Select";
@@ -108,6 +108,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
                           inputMode="decimal"
                           value={l.qtd}
                           onChange={(ev) => mudar(l.chave, { qtd: mascaraDecimal(ev.target.value, 3) })}
+                          onBlur={(ev) => mudar(l.chave, { qtd: normalizarDecimal(ev.target.value, 3) })}
                           className={`${campo} pr-20`}
                         />
                         {i && (
@@ -139,6 +140,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
               })}
             </ul>
           )}
+          <Erro texto={e.itens} />
           <button type="button" onClick={adicionar} className="min-h-12 rounded-md border-[1.5px] border-dashed border-verde px-5 font-semibold text-verde">
             + Adicionar insumo
           </button>
@@ -212,7 +214,7 @@ export function TracoForm({ traco, insumos, produtos, salvo = false }: Props) {
           <dl className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-verde-claro">Custo da betonada</dt>
-              <dd className="font-display text-[28px] leading-none font-semibold">{formatarReais(betonada)}</dd>
+              <dd className="font-display text-[28px] leading-none font-semibold">{betonada === null ? "—" : formatarReais(betonada)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-verde-claro">Massa aproveitada</dt>

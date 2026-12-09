@@ -24,9 +24,22 @@ No GitHub: **Settings → Environments → producao → Environment secrets**. P
 | `PROD_SUPABASE_DB_URL` | já existe (é a mesma do deploy) |
 | `PROD_SUPABASE_URL` | a URL do projeto de produção no Supabase (`https://….supabase.co`) |
 | `PROD_SUPABASE_SECRET_KEY` | a chave secreta (secret key) de produção, em Supabase → Project Settings → API Keys |
-| `BACKUP_SENHA` | uma senha longa inventada por vocês, só para os backups |
+| `BACKUP_SENHA` | uma senha **longa e aleatória** (gere com um gerenciador de senhas, 30+ caracteres), só para os backups. O repositório é público: a senha é a única proteção dos arquivos de backup. Guarde uma cópia fora do GitHub, senão o backup não abre. |
 
 Depois rode **Actions → Backup diário → Run workflow** e confira se ficou verde.
+
+## Como saber se parou
+
+- **Falhou:** o próprio workflow abre uma issue "Backup diário falhou" no repositório (o GitHub manda
+  e-mail para quem acompanha o repositório). Se já houver uma aberta, ele comenta nela. Feche a issue
+  quando o backup voltar a passar.
+- **Cópia vazia:** o workflow confere se `schema.sql` e `dados.sql` têm conteúdo antes de criptografar.
+- **Agendamento desligado:** o GitHub desliga agendamentos de repositórios públicos sem commits há
+  60 dias (e manda um e-mail antes). O último passo do backup religa o agendamento pela API a cada
+  execução, o que reinicia essa contagem. Mesmo assim, uma vez por mês, abra *Actions → Backup diário*
+  e veja se a última execução é de hoje ou ontem.
+- **Keepalive:** se a variável `CRON_SECRET` faltar na Vercel, o `/api/keepalive` registra
+  "CRON_SECRET não configurado" no log da Vercel todo dia (e o Supabase grátis pode pausar).
 
 ## Como restaurar
 
@@ -41,11 +54,19 @@ Use só se algo der muito errado (dados apagados por engano, projeto perdido). *
    tar xzf backup.tar.gz -C backup-restaurar
    ```
    A pasta `backup-restaurar` terá `schema.sql`, `dados.sql` e `storage/`.
-3. **Teste primeiro no projeto de desenvolvimento**:
+3. **Teste primeiro.** O jeito mais seguro é no Supabase local (Docker Desktop aberto,
+   `npx supabase start`; com `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SECRET_KEY` do
+   `npx supabase status -o env` no terminal para os arquivos):
+   ```bash
+   node scripts/restaurar-backup.mjs backup-restaurar --local
+   ```
+   Ou no projeto de desenvolvimento:
    ```bash
    node scripts/restaurar-backup.mjs backup-restaurar
    ```
    No fim, o script mostra quantos produtos, vendas e clientes ficaram. Confira se batem com o esperado.
+   Estrutura, dados e essa conferência rodam numa transação só: se der erro, o script diz
+   "nada foi alterado no banco", e é verdade.
 4. Para restaurar em **produção**:
    ```bash
    node scripts/restaurar-backup.mjs backup-restaurar --prod

@@ -108,6 +108,7 @@ export default async function VendaPagina({
                 nota_emitida: venda.nota_emitida,
                 entregue: venda.entregue,
                 observacao: venda.observacao,
+                atualizado_em: venda.atualizado_em,
               }}
             />
             <CancelarVenda vendaId={venda.id} />

@@ -22,8 +22,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
       - run: npm run lint
@@ -31,30 +31,47 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  migracoes:
+    name: Migrações que vão para produção
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0 }
+      # Lista as migrações novas no resumo do job e recusa editar uma que já está na main
+      # ou criar uma com data anterior à última (rodaria fora de ordem em produção).
+      - run: node scripts/conferir-migracoes.mjs "origin/${{ github.base_ref }}"
+
   testes-banco:
     name: Testes de acesso ao banco e no navegador
     needs: verificar
     runs-on: ubuntu-24.04
-    # Imagem oficial do Playwright: o Chromium e as dependências já vêm instalados (nada de apt a cada execução).
-    # A versão precisa ser a mesma do @playwright/test no package-lock.json.
-    container: mcr.microsoft.com/playwright:v1.65.2-noble
-    # Os testes gravam (e limpam) dados no projeto de desenvolvimento: um de cada vez.
-    concurrency: { group: banco-dev, cancel-in-progress: false }
+    # Banco descartável: um Supabase local criado do zero com TODAS as migrações deste commit e o
+    # seed. Assim o CI testa exatamente o que vai para produção, e recriar o banco do zero é
+    # testado a cada execução. Nada toca o banco de desenvolvimento nem o de produção.
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SECRET_KEY: ${{ secrets.DEV_SUPABASE_SECRET_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_SENHA: ${{ secrets.E2E_SENHA }}
+      E2E_EMAIL: e2e@arteblocos.test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
+      - name: Subir o Supabase local (migrações + seed)
+        run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Endereço e chaves do banco local
+        run: |
+          npx supabase status -o env --override-name api.url=NEXT_PUBLIC_SUPABASE_URL --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY --override-name db.url=SUPABASE_DB_URL | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_URL)=' | tr -d '"' >> "$GITHUB_ENV"
+          senha="Aa1$(openssl rand -hex 16)"
+          echo "::add-mask::$senha"
+          echo "E2E_SENHA=$senha" >> "$GITHUB_ENV"
+      - run: node scripts/preparar-banco-local.mjs
       - run: npm run test:rls
+      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+        env:
+          E2E_BUILD: "1"
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: relatorio-playwright, path: test-results/, retention-days: 7 }
 
   publicar:
@@ -68,18 +85,21 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: npm ci
+      # Ordem: build primeiro, banco depois, publicar por último. Se o build falhar, nada muda em
+      # produção. Entre o banco e a publicação, o código antigo roda com o banco novo por alguns
+      # segundos: por isso cada migração precisa funcionar com o código anterior (docs/deploy.md).
+      - name: Build na Vercel (com as variáveis de produção de lá)
+        run: |
+          npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Aplicar migrações novas no banco de produção
         run: node scripts/db-push.mjs --prod
         env:
           # Use a URL do "Session pooler" (o endereço direto do Supabase só funciona por IPv6).
           SUPABASE_DB_URL: ${{ secrets.PROD_SUPABASE_DB_URL }}
-      - name: Build na Vercel (com as variáveis de produção de lá)
-        run: |
-          npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Publicar
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

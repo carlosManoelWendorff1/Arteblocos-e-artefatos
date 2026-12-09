@@ -2,17 +2,28 @@
 
 import { useActionState, useState } from "react";
 import { type EstadoEstoque, registrarAjuste } from "@/app/admin/estoque/actions";
+import { ChaveEnvio } from "./ChaveEnvio";
 import { Opcao } from "./Opcao";
 import { Quantidade } from "./Quantidade";
 
 const MOTIVOS = ["Quebra", "Contagem", "Uso próprio", "Doação", "Outro"];
 
 export function AjusteForm({ produtoId }: { produtoId: string }) {
-  const [estado, acao, salvando] = useActionState<EstadoEstoque, FormData>(registrarAjuste.bind(null, produtoId), {});
   const [aberto, setAberto] = useState(false);
   const [direcao, setDirecao] = useState("");
   const [qtd, setQtd] = useState(1);
   const [motivo, setMotivo] = useState("");
+  const [estado, acao, salvando] = useActionState<EstadoEstoque, FormData>(async (anterior, fd) => {
+    const r = await registrarAjuste(produtoId, anterior, fd);
+    // O React limpa o formulário depois de salvar; as escolhas na tela voltam junto,
+    // senão os botões pareceriam marcados sem estar (e o próximo ajuste ia vazio).
+    if (r.ok) {
+      setDirecao("");
+      setQtd(1);
+      setMotivo("");
+    }
+    return r;
+  }, {});
   const e = estado.erros ?? {};
 
   return (
@@ -29,6 +40,8 @@ export function AjusteForm({ produtoId }: { produtoId: string }) {
       ) : (
         <form action={acao} className="flex flex-col gap-5 rounded-lg border border-borda bg-superficie p-5" noValidate>
           <h2 className="font-display text-[24px] font-semibold text-verde">Ajustar estoque</h2>
+          {/* Novo código a cada ajuste que deu certo: o próximo ajuste é outro envio. */}
+          <ChaveEnvio rodada={estado.ok ? estado : null} />
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-[14px] font-medium text-texto-suave">As peças entraram ou saíram?</legend>
             <div className="grid grid-cols-2 gap-2">

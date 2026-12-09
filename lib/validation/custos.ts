@@ -66,6 +66,8 @@ export function parseTracoForm(fd: FormData): Resultado<TracoInput> {
 
   const rendimento = numero(fd, "rendimento_kg");
   if (typeof rendimento !== "number" || rendimento <= 0) erros.rendimento_kg = "Informe quanto rende uma betonada (kg)";
+  // Uma betonada rende centenas de kg; menos de 10 kg quase sempre é "1.200" lido como 1,2.
+  else if (rendimento < 10) erros.rendimento_kg = "Rendimento muito baixo. Confira se digitou em kg, por exemplo 1200";
 
   const perda = numero(fd, "perda_percentual");
   if (perda === "invalido" || (perda !== null && (perda < 0 || perda >= 100))) erros.perda_percentual = "A perda precisa ser menor que 100%";
@@ -74,6 +76,7 @@ export function parseTracoForm(fd: FormData): Resultado<TracoInput> {
   if (outros === "invalido" || (outros !== null && outros < 0)) erros.outros_custos = "Informe um valor válido";
 
   const lista = itens(fd, "item_insumo", "item_qtd", erros);
+  if (lista.length === 0 && !((outros as number | null) ?? 0)) erros.itens = "Adicione pelo menos um insumo ou um valor em outros custos";
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
   return {

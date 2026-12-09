@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { formatarData, hojeSP } from "@/lib/datas";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const AREIA = `Teste E2E Areia ${Date.now()}`;
@@ -13,10 +14,10 @@ test.describe("admin — unidades e insumos", () => {
     const { data } = await db().from("insumos").select("id").like("nome", "Teste E2E%");
     const ids = (data ?? []).map((i) => i.id);
     if (ids.length) {
-      await db().from("insumo_precos_historico").delete().in("insumo_id", ids);
-      await db().from("insumos").delete().in("id", ids);
+      await semErro(db().from("insumo_precos_historico").delete().in("insumo_id", ids));
+      await semErro(db().from("insumos").delete().in("id", ids));
     }
-    await db().from("unidades_uso").delete().like("nome", "Teste E2E%");
+    await semErro(db().from("unidades_uso").delete().like("nome", "Teste E2E%"));
   });
 
   test("unidade com litros", async ({ page }) => {

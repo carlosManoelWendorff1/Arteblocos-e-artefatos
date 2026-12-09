@@ -40,8 +40,18 @@ describe("GET /api/keepalive", () => {
     expect(await r.json()).toEqual({ ok: false });
   });
 
-  it("sem CRON_SECRET configurado, nunca libera", async () => {
+  it("sem CRON_SECRET configurado, nunca libera e avisa no log", async () => {
     vi.stubEnv("CRON_SECRET", "");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await GET(pedido("Bearer "))).status).toBe(401);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("CRON_SECRET"));
+    log.mockRestore();
+  });
+
+  it("segredo errado não enche o log", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await GET(pedido("Bearer outro"));
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

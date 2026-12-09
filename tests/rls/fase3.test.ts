@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { semErro } from "../sem-erro";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -79,21 +80,21 @@ afterAll(async () => {
   const { data: vendas } = await admin.from("vendas").select("id").eq("observacao", MARCA);
   const vendaIds = (vendas ?? []).map((v) => v.id);
   if (vendaIds.length) {
-    await admin.from("movimentos_estoque").delete().in("venda_id", vendaIds);
-    await admin.from("vendas").delete().in("id", vendaIds);
+    await semErro(admin.from("movimentos_estoque").delete().in("venda_id", vendaIds));
+    await semErro(admin.from("vendas").delete().in("id", vendaIds));
   }
-  await admin.from("produtos").delete().like("slug", `${MARCA}%`);
+  await semErro(admin.from("produtos").delete().like("slug", `${MARCA}%`));
   const { data: tracos } = await admin.from("tracos").select("id").like("nome", `${MARCA}%`);
   const tracoIds = (tracos ?? []).map((t) => t.id);
   if (tracoIds.length) {
-    await admin.from("produtos").update({ traco_id: null }).in("traco_id", tracoIds);
-    await admin.from("tracos").delete().in("id", tracoIds);
+    await semErro(admin.from("produtos").update({ traco_id: null }).in("traco_id", tracoIds));
+    await semErro(admin.from("tracos").delete().in("id", tracoIds));
   }
   const { data: insumos } = await admin.from("insumos").select("id").like("nome", `${MARCA}%`);
   const insumoIds = (insumos ?? []).map((i) => i.id);
   if (insumoIds.length) {
-    await admin.from("insumo_precos_historico").delete().in("insumo_id", insumoIds);
-    await admin.from("insumos").delete().in("id", insumoIds);
+    await semErro(admin.from("insumo_precos_historico").delete().in("insumo_id", insumoIds));
+    await semErro(admin.from("insumos").delete().in("id", insumoIds));
   }
 });
 
@@ -166,7 +167,7 @@ describe("fase 3: custos", () => {
       .select("id")
       .single();
     expect(await custoProduto(data!.id)).toBe(7.5);
-    await logado.from("produtos").update({ custo_manual: null }).eq("id", data!.id);
+    await semErro(logado.from("produtos").update({ custo_manual: null }).eq("id", data!.id));
     expect(await custoProduto(data!.id)).toBeNull();
   });
 
@@ -191,7 +192,7 @@ describe("fase 3: custos", () => {
   });
 
   it("venda guarda custo da época", async () => {
-    const custoPisante = Math.round((await custoProduto(ids.pisante))! * 100) / 100;
+    const custoPisante = Math.round((await custoProduto(ids.pisante))! * 10000) / 10000;
     const { data: vendaId, error } = await logado.rpc("salvar_venda", {
       p_id: null,
       p_venda: { observacao: MARCA, total: 11 },
@@ -204,7 +205,7 @@ describe("fase 3: custos", () => {
     };
     expect(await snap(ids.pisante)).toBe(custoPisante);
 
-    await logado.from("insumos").update({ preco_compra: 50 }).eq("id", ids.cimento);
+    await semErro(logado.from("insumos").update({ preco_compra: 50 }).eq("id", ids.cimento));
     const custoBanco = await custoProduto(ids.banco);
     const { error: e2 } = await logado.rpc("salvar_venda", {
       p_id: vendaId,
@@ -216,6 +217,6 @@ describe("fase 3: custos", () => {
     });
     expect(e2).toBeNull();
     expect(await snap(ids.pisante)).toBe(custoPisante);
-    expect(await snap(ids.banco)).toBe(custoBanco === null ? null : Math.round(custoBanco * 100) / 100);
+    expect(await snap(ids.banco)).toBe(custoBanco === null ? null : Math.round(custoBanco * 10000) / 10000);
   });
 });

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const SUFIXO = Date.now();
@@ -29,7 +30,7 @@ test.describe("admin — margens", () => {
   });
 
   test.afterAll(async () => {
-    await db().from("produtos").delete().like("nome", "Teste E2E Margem%");
+    await semErro(db().from("produtos").delete().like("nome", "Teste E2E Margem%"));
   });
 
   test("ordena pela menor margem", async ({ page }) => {

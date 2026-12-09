@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const NOME = `Teste E2E Cliente ${Date.now()}`;
 
@@ -9,7 +10,7 @@ test.describe("admin — clientes", () => {
 
   test.afterAll(async () => {
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
-    await db.from("clientes").delete().like("nome", "Teste E2E%");
+    await semErro(db.from("clientes").delete().like("nome", "Teste E2E%"));
   });
 
   test("cadastrar cliente", async ({ page }) => {
@@ -24,6 +25,20 @@ test.describe("admin — clientes", () => {
 
     await page.goto("/admin/clientes?busca=Teste%20E2E");
     await expect(page.getByRole("link", { name: new RegExp(NOME) }).filter({ visible: true })).toBeVisible();
+  });
+
+  test("salvar um cliente que outra pessoa apagou avisa em vez de dizer salvo", async ({ page }) => {
+    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+    const { data, error } = await db.from("clientes").insert({ nome: `Teste E2E Apagado ${Date.now()}` }).select("id").single();
+    if (error) throw error;
+    await entrar(page, `/admin/clientes/${data.id}`);
+    const nome = page.getByRole("textbox", { name: "Nome" });
+    await expect(nome).toHaveValue(/Teste E2E Apagado/);
+    await semErro(db.from("clientes").delete().eq("id", data.id));
+    await nome.fill("Teste E2E Apagado renomeado");
+    await page.getByRole("button", { name: "Salvar cliente" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "não existe mais" })).toBeVisible();
+    await expect(page.getByText("Cliente salvo").filter({ visible: true })).toHaveCount(0);
   });
 
   test("botão WhatsApp do cliente", async ({ page }) => {

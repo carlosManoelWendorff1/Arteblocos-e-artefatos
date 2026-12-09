@@ -35,6 +35,18 @@ describe("urlDoSite", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(urlDoSite()).toBe("http://localhost:3000");
   });
+
+  it("domínio sem https:// ganha o https (antes derrubava todas as páginas)", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "www.arteblocos.com.br");
+    expect(urlDoSite()).toBe("https://www.arteblocos.com.br");
+  });
+
+  it("valor que não é endereço é ignorado e cai no padrão", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "não sei ainda");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(urlDoSite()).toBe("https://arteblocos-e-artefatos.vercel.app");
+  });
 });
 
 describe("enderecoPostal", () => {
@@ -89,5 +101,22 @@ describe("dados estruturados", () => {
     expect(jsonLdPerguntas([{ pergunta: "Entregam?", resposta: "Sim." }]).mainEntity).toEqual([
       { "@type": "Question", name: "Entregam?", acceptedAnswer: { "@type": "Answer", text: "Sim." } },
     ]);
+  });
+});
+
+describe("jsonLdSeguro", () => {
+  it("não deixa texto fechar a tag <script>", async () => {
+    const { jsonLdSeguro } = await import("@/lib/seo");
+    const saida = jsonLdSeguro({ resposta: "</script><script>alert(1)</script> & <!--" });
+    expect(saida).not.toMatch(/[<>&]/);
+    expect(JSON.parse(saida)).toEqual({ resposta: "</script><script>alert(1)</script> & <!--" });
+  });
+  it("escapa separadores de linha que quebram JavaScript antigo", async () => {
+    const { jsonLdSeguro } = await import("@/lib/seo");
+    const ls = String.fromCharCode(0x2028);
+    const ps = String.fromCharCode(0x2029);
+    const saida = jsonLdSeguro({ a: `x${ls}y${ps}z` });
+    expect(saida.includes(ls) || saida.includes(ps)).toBe(false);
+    expect(JSON.parse(saida)).toEqual({ a: `x${ls}y${ps}z` });
   });
 });

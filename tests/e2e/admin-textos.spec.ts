@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const SUFIXO = Date.now();
@@ -16,9 +17,9 @@ test.describe("admin — textos do site", () => {
   });
 
   test.afterAll(async () => {
-    await db().from("config_empresa").update({ sobre: sobreOriginal }).eq("id", 1);
-    await db().from("categorias").update({ descricao: descricaoOriginal }).eq("slug", "vasos");
-    await db().from("perguntas_frequentes").delete().like("pergunta", "Teste E2E%");
+    await semErro(db().from("config_empresa").update({ sobre: sobreOriginal }).eq("id", 1));
+    await semErro(db().from("categorias").update({ descricao: descricaoOriginal }).eq("slug", "vasos"));
+    await semErro(db().from("perguntas_frequentes").delete().like("pergunta", "Teste E2E%"));
   });
 
   test("história aparece no Sobre", async ({ page }) => {
@@ -55,7 +56,9 @@ test.describe("admin — textos do site", () => {
 
   test("admin usa o app próprio, que abre no admin", async ({ page }) => {
     await entrar(page, "/admin");
-    const links = await page.locator('link[rel="manifest"]').evaluateAll((ls) => ls.map((l) => l.getAttribute("href")));
-    expect(links).toEqual(["/manifest-admin.webmanifest"]);
+    // Os metadados chegam por streaming depois da página: espera em vez de ler uma vez só.
+    const manifestos = page.locator('link[rel="manifest"]');
+    await expect(manifestos).toHaveCount(1);
+    await expect(manifestos).toHaveAttribute("href", "/manifest-admin.webmanifest");
   });
 });

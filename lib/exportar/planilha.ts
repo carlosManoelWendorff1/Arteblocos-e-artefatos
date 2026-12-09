@@ -94,6 +94,9 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Código da venda", valor: (v) => v.id, largura: 38 },
   ], d.vendas);
 
+  // Só itens de vendas valendo: quem somar a coluna não pode contar venda cancelada como receita.
+  // A venda cancelada continua na aba Vendas, marcada.
+  const canceladas = new Set(d.vendas.filter((v) => v.cancelada).map((v) => v.id));
   aba(wb, "Itens vendidos", [
     { titulo: "Data", valor: (i) => i.data, tipo: "data" },
     { titulo: "Produto", valor: (i) => i.produto, largura: 30 },
@@ -102,7 +105,7 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Subtotal", valor: (i) => Math.round(i.quantidade * i.valor_unitario * 100) / 100, tipo: "reais" },
     { titulo: "Custo na época", valor: (i) => i.custo_unitario, tipo: "reais" },
     { titulo: "Código da venda", valor: (i) => i.venda_id, largura: 38 },
-  ], d.itens);
+  ], d.itens.filter((i) => !canceladas.has(i.venda_id)));
 
   aba(wb, "Clientes", [
     { titulo: "Nome", valor: (c) => c.nome, largura: 30 },

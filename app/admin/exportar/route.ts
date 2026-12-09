@@ -2,20 +2,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { buscarInsumos, buscarMargens, buscarTracos } from "@/lib/data/custos";
 import { hojeSP } from "@/lib/datas";
+import { situacaoEquipe } from "@/lib/supabase/equipe";
 import { rotuloMovimento } from "@/lib/estoque";
 import { type DadosPlanilha, montarPlanilha } from "@/lib/exportar/planilha";
+import { lerTudo } from "@/lib/data/paginar";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { TipoMovimento } from "@/lib/types";
 
-/** Lê todas as linhas, de 1000 em 1000 (limite do PostgREST). */
-async function tudo<T>(db: SupabaseClient, tabela: string, colunas: string, ordem: string): Promise<T[]> {
-  const linhas: T[] = [];
-  for (let de = 0; ; de += 1000) {
-    const { data, error } = await db.from(tabela).select(colunas).order(ordem).order("id").range(de, de + 999);
-    if (error) throw new Error(`Não foi possível ler ${tabela}: ${error.message}`);
-    linhas.push(...((data ?? []) as T[]));
-    if (!data || data.length < 1000) return linhas;
-  }
+/** Lê a tabela inteira, de 1000 em 1000 (limite do PostgREST). */
+async function tudo<T>(db: SupabaseClient, tabela: string, colunas: string, ordem: string, chave = "id"): Promise<T[]> {
+  const linhas = await lerTudo((de, ate) => db.from(tabela).select(colunas).order(ordem).order(chave).range(de, ate), tabela);
+  return linhas as unknown as T[];
 }
 
 type Nome = { nome: string } | null;
@@ -24,6 +21,9 @@ export async function GET() {
   const db = await createServerSupabase();
   const { data: auth } = await db.auth.getClaims();
   if (!auth?.claims) return new NextResponse("Entre no sistema para baixar a planilha.", { status: 401 });
+  const situacao = await situacaoEquipe(db);
+  if (situacao === "erro") return new NextResponse("Não foi possível conferir o acesso agora. Tente de novo.", { status: 503 });
+  if (situacao === "fora") return new NextResponse("Esta conta não tem acesso à planilha.", { status: 403 });
 
   const [vendas, itens, clientes, produtos, estoque, movimentos, insumos, tracos, margens] = await Promise.all([
     tudo<{
@@ -51,7 +51,7 @@ export async function GET() {
       "id, nome, preco_sugerido, estoque_minimo, visivel_site, categorias(nome)",
       "nome",
     ),
-    db.from("estoque_atual").select("nome, quantidade, estoque_minimo").order("nome"),
+    tudo<{ nome: string; quantidade: number; estoque_minimo: number }>(db, "estoque_atual", "nome, quantidade, estoque_minimo", "nome", "produto_id"),
     tudo<{ data: string; tipo: TipoMovimento; quantidade: number; motivo: string | null; produtos: Nome }>(
       db,
       "movimentos_estoque",
@@ -62,7 +62,6 @@ export async function GET() {
     buscarTracos(db),
     buscarMargens(db),
   ]);
-  if (estoque.error) throw new Error(`Não foi possível ler o estoque: ${estoque.error.message}`);
 
   const porProduto = new Map(margens.map((m) => [m.id, m]));
   const custoDe = (id: string) => ({ traco: porProduto.get(id)?.traco_nome ?? null, custo_por_peca: porProduto.get(id)?.custo_por_peca ?? null });
@@ -102,7 +101,7 @@ export async function GET() {
       estoque_minimo: p.estoque_minimo,
       visivel_site: p.visivel_site,
     })),
-    estoque: (estoque.data ?? []).map((e) => ({ nome: e.nome, quantidade: Number(e.quantidade), estoque_minimo: e.estoque_minimo })),
+    estoque: estoque.map((e) => ({ nome: e.nome, quantidade: Number(e.quantidade), estoque_minimo: e.estoque_minimo })),
     movimentos: movimentos.map((m) => ({
       data: m.data,
       produto: m.produtos?.nome ?? "",

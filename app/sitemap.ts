@@ -7,7 +7,7 @@ import { urlDoSite } from "@/lib/seo";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheTag(TAG_CATALOGO);
-  cacheLife("days");
+  cacheLife("hours");
   const site = urlDoSite();
   const [categorias, produtos] = await Promise.all([listarCategorias(), listarProdutosPublicos()]);
   return [

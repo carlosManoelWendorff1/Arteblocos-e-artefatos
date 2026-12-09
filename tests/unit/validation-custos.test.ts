@@ -64,11 +64,24 @@ describe("parseTracoForm", () => {
     });
   });
 
+  it("traço sem insumo e sem outros custos é recusado (o custo seria R$ 0,00 e a margem 100%)", () => {
+    const r = parseTracoForm(form({ ...tracoOk, item_insumo: [], item_qtd: [], outros_custos: "" }));
+    expect(r.ok === false && r.erros.itens).toBe("Adicione pelo menos um insumo ou um valor em outros custos");
+  });
+
   it("perda de 100% é recusada", () => {
     const r = parseTracoForm(form({ ...tracoOk, perda_percentual: "100" }));
     expect(r.ok === false && r.erros.perda_percentual).toBe("A perda precisa ser menor que 100%");
   });
 
+  it("recusa rendimento pequeno demais (provável ponto de milhar lido como vírgula)", () => {
+    const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "1,2" }));
+    expect(r.ok === false && r.erros.rendimento_kg).toBe("Rendimento muito baixo. Confira se digitou em kg, por exemplo 1200");
+  });
+  it("lê rendimento com ponto de milhar", () => {
+    const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "1.200" }));
+    expect(r.ok && r.data.traco.rendimento_kg).toBe(1200);
+  });
   it("pede rendimento", () => {
     const r = parseTracoForm(form({ ...tracoOk, rendimento_kg: "" }));
     expect(r.ok === false && r.erros.rendimento_kg).toBe("Informe quanto rende uma betonada (kg)");

@@ -5,6 +5,7 @@ import { type EstadoEstoque, registrarProducao } from "@/app/admin/estoque/actio
 import { sugestaoBetonada } from "@/lib/custos/calculo";
 import type { InfoTraco } from "@/lib/data/custos";
 import { mascaraInteiro } from "@/lib/mascaras";
+import { ChaveEnvio } from "./ChaveEnvio";
 import { Quantidade } from "./Quantidade";
 import { type OpcaoProduto, SeletorProdutos } from "./SeletorProdutos";
 
@@ -53,6 +54,7 @@ export function ProducaoForm({ produtos, hoje, infoTraco = {} }: Props) {
 
   return (
     <form action={acao} className="flex flex-col gap-5" noValidate>
+      <ChaveEnvio />
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[24px] font-semibold text-verde">1. O que você fez?</h2>
         <SeletorProdutos produtos={produtos} selecionados={ordem} onAlternar={alternar} />

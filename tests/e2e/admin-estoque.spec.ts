@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -19,8 +20,8 @@ test.describe("admin — estoque", () => {
 
   test.afterAll(async () => {
     const c = db();
-    await c.from("producoes").delete().like("observacao", "Teste E2E%");
-    await c.from("movimentos_estoque").delete().like("motivo", "Teste E2E%");
+    await semErro(c.from("producoes").delete().like("observacao", "Teste E2E%"));
+    await semErro(c.from("movimentos_estoque").delete().like("motivo", "Teste E2E%"));
     if (ajustesCriados.length) await c.from("movimentos_estoque").delete().in("id", ajustesCriados);
     if (minimoOriginal !== null) await c.from("produtos").update({ estoque_minimo: minimoOriginal }).eq("slug", "pisante-40x40");
   });
@@ -65,6 +66,39 @@ test.describe("admin — estoque", () => {
     ajustesCriados.push(data!.id as string);
   });
 
+  test("dois ajustes seguidos na mesma tela contam os dois", async ({ page }) => {
+    await entrar(page, "/admin/estoque");
+    await page.getByRole("link", { name: /Pisante 40×40/ }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Ajustar estoque" }).click();
+    await page.getByRole("radio", { name: "Saída" }).check();
+    await page.getByRole("radio", { name: "Outro" }).check();
+    await page.getByRole("textbox", { name: /motivo/i }).fill("Teste E2E ajuste seguido");
+    const salvar = page.getByRole("button", { name: "Salvar ajuste" });
+    await salvar.click();
+    await expect(page.getByText("Estoque ajustado").filter({ visible: true })).toBeVisible();
+    await expect(salvar).toBeEnabled();
+    // Depois de salvar, as escolhas voltam em branco (a tela não mostra o que não vai ser enviado).
+    for (const nome of ["Saída", "Outro"]) {
+      const radio = page.getByRole("radio", { name: nome });
+      await expect(radio).not.toBeChecked();
+      await expect(page.locator("label", { has: radio })).not.toHaveClass(/bg-verde/);
+    }
+    await page.getByRole("radio", { name: "Saída" }).check();
+    await page.getByRole("radio", { name: "Outro" }).check();
+    await page.getByRole("textbox", { name: /motivo/i }).fill("Teste E2E ajuste seguido");
+    await salvar.click();
+    await expect(page.getByText("Escolha se entrou ou saiu").filter({ visible: true })).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const { count } = await db()
+          .from("movimentos_estoque")
+          .select("id", { count: "exact", head: true })
+          .eq("motivo", "Teste E2E ajuste seguido");
+        return count;
+      })
+      .toBe(2);
+  });
+
   test("ajuste sem motivo", async ({ page }) => {
     await entrar(page, "/admin/estoque");
     await page.getByRole("link", { name: /Pisante 40×40/ }).filter({ visible: true }).click();
@@ -77,7 +111,7 @@ test.describe("admin — estoque", () => {
     const c = db();
     const { data } = await c.from("produtos").select("estoque_minimo").eq("slug", "pisante-40x40").single();
     minimoOriginal = data!.estoque_minimo as number;
-    await c.from("produtos").update({ estoque_minimo: 100000 }).eq("slug", "pisante-40x40");
+    await semErro(c.from("produtos").update({ estoque_minimo: 100000 }).eq("slug", "pisante-40x40"));
 
     await entrar(page, "/admin/estoque");
     await page.goto("/admin/estoque?filtro=baixo");
@@ -115,20 +149,21 @@ test.describe("admin — sugestão da betonada", () => {
     await c.from("traco_itens").insert(ins!.map((i) => ({ traco_id: traco.id, insumo_id: i.id, quantidade: 1 })));
     const { data: ps } = await c.from("produtos").select(COLUNAS).in("slug", ["pisante-40x40", "pisante-50x50"]);
     originais = ps!;
-    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 20 }).eq("slug", "pisante-40x40");
-    await c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 25 }).eq("slug", "pisante-50x50");
+    await semErro(c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 20 }).eq("slug", "pisante-40x40"));
+    await semErro(c.from("produtos").update({ traco_id: traco.id, kg_massa_por_peca: 25 }).eq("slug", "pisante-50x50"));
   });
 
   test.afterAll(async () => {
     const c = db();
-    for (const { id, slug: _slug, ...resto } of originais) await c.from("produtos").update(resto).eq("id", id);
+    // Volta cada produto ao que era (o slug vai junto com o mesmo valor, sem efeito).
+    for (const { id, ...resto } of originais) await semErro(c.from("produtos").update(resto).eq("id", id as string));
     const { data: tracos } = await c.from("tracos").select("id").like("nome", "Teste E2E%");
     const ids = (tracos ?? []).map((t) => t.id);
     if (ids.length) {
-      await c.from("produtos").update({ traco_id: null }).in("traco_id", ids);
-      await c.from("tracos").delete().in("id", ids);
+      await semErro(c.from("produtos").update({ traco_id: null }).in("traco_id", ids));
+      await semErro(c.from("tracos").delete().in("id", ids));
     }
-    await c.from("insumos").delete().like("nome", "Teste E2E%");
+    await semErro(c.from("insumos").delete().like("nome", "Teste E2E%"));
   });
 
   test("sugere peças pela massa do traço", async ({ page }) => {

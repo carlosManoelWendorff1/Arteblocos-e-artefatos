@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar } from "./ajuda";
+import { semErro } from "../sem-erro";
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const SUFIXO = Date.now();
@@ -33,10 +34,18 @@ test.describe("admin — traços", () => {
     const { data: tracos } = await db().from("tracos").select("id").like("nome", "Teste E2E%");
     const tracoIds = (tracos ?? []).map((t) => t.id);
     if (tracoIds.length) {
-      await db().from("produtos").update({ traco_id: null }).in("traco_id", tracoIds);
-      await db().from("tracos").delete().in("id", tracoIds);
+      await semErro(db().from("produtos").update({ traco_id: null }).in("traco_id", tracoIds));
+      await semErro(db().from("tracos").delete().in("id", tracoIds));
     }
-    await db().from("insumos").delete().like("nome", "Teste E2E%");
+    await semErro(db().from("insumos").delete().like("nome", "Teste E2E%"));
+  });
+
+  test("rendimento com ponto de milhar é lido como milhar", async ({ page }) => {
+    await entrar(page, "/admin/custos/tracos/novo");
+    const rende = page.getByRole("textbox", { name: "1 betonada rende (kg de massa)" }).filter({ visible: true });
+    await rende.fill("1.200");
+    await rende.blur();
+    await expect(rende).toHaveValue("1200");
   });
 
   test("montar traço mostra o custo", async ({ page }) => {
@@ -81,5 +90,15 @@ test.describe("admin — traços", () => {
     await page.getByRole("textbox", { name: "1 betonada rende (kg de massa)" }).filter({ visible: true }).fill("600");
     await page.getByRole("button", { name: "Salvar traço" }).filter({ visible: true }).click();
     await expect(page.getByText("Esse insumo já está na lista").filter({ visible: true })).toBeVisible();
+  });
+
+  test("traço sem insumo e sem outros custos avisa em vez de custar R$ 0,00", async ({ page }) => {
+    await entrar(page, "/admin/custos/tracos/novo");
+    await page.getByRole("textbox", { name: "Nome do traço" }).filter({ visible: true }).fill(`Teste E2E Vazio ${SUFIXO}`);
+    const tirar = page.getByRole("button", { name: /^Tirar linha/ }).filter({ visible: true });
+    while ((await tirar.count()) > 0) await tirar.first().click();
+    await page.getByRole("textbox", { name: "1 betonada rende (kg de massa)" }).filter({ visible: true }).fill("600");
+    await page.getByRole("button", { name: "Salvar traço" }).filter({ visible: true }).click();
+    await expect(page.getByText("Adicione pelo menos um insumo ou um valor em outros custos").filter({ visible: true })).toBeVisible();
   });
 });

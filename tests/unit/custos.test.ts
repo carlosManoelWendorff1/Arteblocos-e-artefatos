@@ -31,6 +31,12 @@ describe("custo do traço", () => {
     expect(custoPorKg(betonada, 570)).toBeCloseTo(0.11308, 4);
   });
 
+  it("sem insumo e sem outros custos não tem custo (igual à view custo_tracos)", () => {
+    expect(custoBetonada([], 0)).toBeNull();
+    expect(custoBetonada([], 15)).toBe(15);
+    expect(custoPorKg(null, 570)).toBeNull();
+  });
+
   it("rendimento zero ou perda de 100% não tem massa", () => {
     expect(massaAproveitada(0, 0)).toBeNull();
     expect(massaAproveitada(600, 100)).toBeNull();

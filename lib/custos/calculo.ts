@@ -8,7 +8,9 @@ export function custoPorUnidadeUso(precoCompra: number, fator: number): number |
   return fator > 0 ? precoCompra / fator : null;
 }
 
-export function custoBetonada(itens: { quantidade: number; custoUso: number }[], outros: number): number {
+/** Sem insumo e sem outros custos o custo é desconhecido (null), não R$ 0,00. */
+export function custoBetonada(itens: { quantidade: number; custoUso: number }[], outros: number): number | null {
+  if (itens.length === 0 && !(outros > 0)) return null;
   return itens.reduce((soma, i) => soma + i.quantidade * i.custoUso, outros);
 }
 
@@ -18,8 +20,8 @@ export function massaAproveitada(rendimentoKg: number, perdaPercentual: number):
   return rendimentoKg * (1 - perdaPercentual / 100);
 }
 
-export function custoPorKg(custoBetonada: number, massaAproveitadaKg: number | null): number | null {
-  return massaAproveitadaKg && massaAproveitadaKg > 0 ? custoBetonada / massaAproveitadaKg : null;
+export function custoPorKg(custoBetonada: number | null, massaAproveitadaKg: number | null): number | null {
+  return custoBetonada !== null && massaAproveitadaKg && massaAproveitadaKg > 0 ? custoBetonada / massaAproveitadaKg : null;
 }
 
 export function custoPorPeca(p: {

@@ -5,7 +5,7 @@ import { custoPorPeca } from "@/lib/custos/calculo";
 import { plural } from "@/lib/custos/unidades";
 import type { InsumoComUso, TracoComCusto } from "@/lib/data/custos";
 import { formatarDecimal, formatarReais } from "@/lib/format";
-import { mascaraDecimal } from "@/lib/mascaras";
+import { mascaraDecimal, normalizarDecimal } from "@/lib/mascaras";
 import type { ProdutoAdmin, TracoItem } from "@/lib/types";
 import { numeroBR } from "@/lib/validation/comum";
 import { CartoesCusto } from "./CartoesCusto";
@@ -115,6 +115,7 @@ export function CustoVenda({ produto, tracos, insumos, itensPorPeca, erros: e }:
                       inputMode="decimal"
                       value={l.qtd}
                       onChange={(ev) => mudar(l.chave, { qtd: mascaraDecimal(ev.target.value, 3) })}
+                      onBlur={(ev) => mudar(l.chave, { qtd: normalizarDecimal(ev.target.value, 3) })}
                       className="h-12 w-full rounded-md border-[1.5px] border-borda bg-superficie px-4 pr-20 text-[17px] outline-none focus:border-verde"
                     />
                     {i && (

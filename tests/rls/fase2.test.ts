@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { contarPendencias } from "@/lib/data/consultas-admin";
+import { semErro } from "../sem-erro";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -39,16 +40,16 @@ afterAll(async () => {
   const { data: vendas } = await admin.from("vendas").select("id").eq("observacao", MARCA);
   const vendaIds = (vendas ?? []).map((v) => v.id);
   if (vendaIds.length) {
-    await admin.from("movimentos_estoque").delete().in("venda_id", vendaIds);
-    await admin.from("vendas").delete().in("id", vendaIds);
+    await semErro(admin.from("movimentos_estoque").delete().in("venda_id", vendaIds));
+    await semErro(admin.from("vendas").delete().in("id", vendaIds));
   }
   const { data: producoes } = await admin.from("producoes").select("id").eq("observacao", MARCA);
   const producaoIds = (producoes ?? []).map((p) => p.id);
   if (producaoIds.length) {
-    await admin.from("movimentos_estoque").delete().in("producao_id", producaoIds);
-    await admin.from("producoes").delete().in("id", producaoIds);
+    await semErro(admin.from("movimentos_estoque").delete().in("producao_id", producaoIds));
+    await semErro(admin.from("producoes").delete().in("id", producaoIds));
   }
-  await admin.from("movimentos_estoque").delete().eq("motivo", MARCA);
+  await semErro(admin.from("movimentos_estoque").delete().eq("motivo", MARCA));
 });
 
 function novaVenda(itens: { produto_id: string; quantidade: number; valor_unitario: number }[], id: string | null = null) {

@@ -28,7 +28,7 @@ function somarMes(mes: string, n: number): string {
 export default async function Vendas({ searchParams }: PageProps<"/admin/vendas">) {
   await exigirUsuario("/admin/vendas");
   const sp = await searchParams;
-  const mesEscolhido = typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : null;
+  const mesEscolhido = typeof sp.mes === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.mes) ? sp.mes : null;
   const filtro = FILTROS.some((f) => f.valor === sp.filtro) ? (sp.filtro as FiltroVendas) : undefined;
   // Vindo das pendências (filtro sem mês), mostra todas as datas, como a contagem do início.
   const todasDatas = Boolean(filtro) && !mesEscolhido;

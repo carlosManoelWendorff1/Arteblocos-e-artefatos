@@ -119,3 +119,19 @@ describe("parseEmpresaForm — segundo WhatsApp", () => {
     expect(!r.ok && r.erros.whatsapp_2).toBe("Telefone inválido — use DDD + número");
   });
 });
+
+describe("numeroBR com ponto", () => {
+  it("ponto seguido de grupos de 3 dígitos é milhar", async () => {
+    const { numeroBR } = await import("@/lib/validation/comum");
+    expect(numeroBR("1.200")).toBe(1200);
+    expect(numeroBR("12.345.678")).toBe(12345678);
+    expect(numeroBR("1.250,50")).toBe(1250.5);
+  });
+  it("outro ponto é decimal", async () => {
+    const { numeroBR } = await import("@/lib/validation/comum");
+    expect(numeroBR("24.5")).toBe(24.5);
+    expect(numeroBR("0.250")).toBe(0.25);
+    expect(numeroBR("1.2345")).toBe(1.2345);
+    expect(numeroBR("1.2.3")).toBe("invalido");
+  });
+});

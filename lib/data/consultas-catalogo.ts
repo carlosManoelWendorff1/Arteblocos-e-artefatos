@@ -1,16 +1,13 @@
+import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { COLUNAS_FOTO, falhou } from "./comum";
 import type { Categoria, EmpresaConfig, FotoProduto, PerguntaFrequente, ProdutoPublico, ProdutoPublicoDetalhe } from "@/lib/types";
 
 const COLUNAS_PRODUTO =
   "id, nome, slug, categoria_id, descricao, comprimento_cm, largura_cm, altura_cm, tamanho, peso_kg, destaque";
-const COLUNAS_FOTO = "id, produto_id, caminho, tipo, ordem, largura, altura";
 const ORDEM_TIPO: Record<FotoProduto["tipo"], number> = { estudio: 0, ambiente: 1, medidas: 2 };
 
 type LinhaProduto = Omit<ProdutoPublico, "fotoPrincipal">;
-
-function falhou(error: { message: string } | null, oQue: string): void {
-  if (error) throw new Error(`Não foi possível ler ${oQue}: ${error.message}`);
-}
 
 /** Estúdio primeiro, depois ambiente e medidas; dentro do tipo, pela ordem escolhida. */
 export function ordenarFotos(fotos: FotoProduto[]): FotoProduto[] {

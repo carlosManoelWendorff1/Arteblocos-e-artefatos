@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { esperarNaoEncontrada } from "./ajuda";
 
 const jsonLd = async (page: Page) => (await page.locator('script[type="application/ld+json"]').allTextContents()).join("\n");
 
@@ -53,7 +54,7 @@ test.describe("SEO do site", () => {
 
   test("categoria inexistente dá 404", async ({ page }) => {
     const r = await page.goto("/catalogo/nao-existe");
-    expect(r?.status()).toBe(404);
+    await esperarNaoEncontrada(page, r);
   });
 
   test("página inexistente mostra 404 do site, com menu", async ({ page }) => {

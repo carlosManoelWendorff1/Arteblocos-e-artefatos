@@ -1,3 +1,4 @@
+import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { custoPorUnidadeUso } from "@/lib/custos/calculo";
 import type { Insumo, PrecoAnterior, Traco, TracoItem, UnidadeUso } from "@/lib/types";
@@ -64,7 +65,7 @@ export async function buscarInsumo(db: SupabaseClient, id: string): Promise<Insu
     db.from("insumos").select(COLUNAS_INSUMO).eq("id", id).maybeSingle(),
     db.from("insumo_precos_historico").select("preco, valido_ate").eq("insumo_id", id).order("valido_ate", { ascending: false }),
   ]);
-  if (error || hist.error) throw new Error("Não foi possível ler o insumo");
+  if (error || hist.error) throw new Error("Não foi possível ler o insumo", { cause: error || hist.error });
   if (!data) return null;
   return {
     ...normalizarInsumo(data as unknown as LinhaInsumo),
@@ -77,7 +78,7 @@ export async function buscarTracos(db: SupabaseClient): Promise<TracoComCusto[]>
     db.from("tracos").select(COLUNAS_TRACO).order("nome"),
     db.from("custo_tracos").select("traco_id, custo_betonada, massa_aproveitada_kg, custo_por_kg"),
   ]);
-  if (tracos.error || custos.error) throw new Error("Não foi possível ler os traços");
+  if (tracos.error || custos.error) throw new Error("Não foi possível ler os traços", { cause: tracos.error || custos.error });
   const porId = new Map((custos.data ?? []).map((c) => [c.traco_id as string, c]));
   return (tracos.data ?? []).map((t) => {
     const c = porId.get(t.id as string);
@@ -103,11 +104,11 @@ export async function buscarTraco(db: SupabaseClient, id: string): Promise<Traco
     db.from("traco_itens").select("insumo_id, quantidade").eq("traco_id", id),
     db.from("produtos").select("id, nome, preco_sugerido").eq("traco_id", id).order("nome"),
   ]);
-  if (traco.error || custo.error || itens.error || produtos.error) throw new Error("Não foi possível ler o traço");
+  if (traco.error || custo.error || itens.error || produtos.error) throw new Error("Não foi possível ler o traço", { cause: traco.error || custo.error || itens.error || produtos.error });
   if (!traco.data) return null;
   const ids = (produtos.data ?? []).map((p) => p.id as string);
   const custos = ids.length ? await db.from("custo_produtos").select("produto_id, custo_por_peca").in("produto_id", ids) : { data: [], error: null };
-  if (custos.error) throw new Error("Não foi possível ler os custos");
+  if (custos.error) throw new Error("Não foi possível ler os custos", { cause: custos.error });
   const custoDe = new Map((custos.data ?? []).map((c) => [c.produto_id as string, num(c.custo_por_peca)]));
   return {
     ...normalizarTraco(traco.data),
@@ -143,7 +144,7 @@ export async function buscarMargens(db: SupabaseClient): Promise<MargemProduto[]
     db.from("produtos").select("id, nome, preco_sugerido, tracos(nome)").order("nome"),
     db.from("custo_produtos").select("produto_id, custo_por_peca"),
   ]);
-  if (produtos.error || custos.error) throw new Error("Não foi possível ler as margens");
+  if (produtos.error || custos.error) throw new Error("Não foi possível ler as margens", { cause: produtos.error || custos.error });
   const custo = new Map((custos.data ?? []).map((c) => [c.produto_id as string, num(c.custo_por_peca)]));
   return (produtos.data ?? []).map((p) => {
     const traco = p.tracos as unknown as { nome: string } | null;
@@ -165,7 +166,7 @@ export async function buscarInfoTraco(db: SupabaseClient): Promise<Record<string
     db.from("produtos").select("id, peso_kg, kg_massa_por_peca, traco_id, tracos(nome)").not("traco_id", "is", null),
     db.from("custo_tracos").select("traco_id, massa_aproveitada_kg"),
   ]);
-  if (produtos.error || custos.error) throw new Error("Não foi possível ler os traços dos produtos");
+  if (produtos.error || custos.error) throw new Error("Não foi possível ler os traços dos produtos", { cause: produtos.error || custos.error });
   const massa = new Map((custos.data ?? []).map((c) => [c.traco_id as string, num(c.massa_aproveitada_kg)]));
   const info: Record<string, InfoTraco> = {};
   for (const p of produtos.data ?? []) {

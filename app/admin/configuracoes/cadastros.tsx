@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { formatarDecimal } from "@/lib/format";
-import { mascaraDecimal } from "@/lib/mascaras";
+import { mascaraDecimal, normalizarDecimal } from "@/lib/mascaras";
 import type { ContaRecebimento, FormaPagamento, UnidadeUso } from "@/lib/types";
 import { numeroBR } from "@/lib/validation/comum";
 import { alternarOpcao, salvarOpcao, type TabelaOpcao } from "./cadastros-actions";
@@ -82,6 +82,7 @@ export function Cadastro({
             inputMode="decimal"
             value={litros}
             onChange={(e) => setLitros(mascaraDecimal(e.target.value))}
+            onBlur={(e) => setLitros(normalizarDecimal(e.target.value))}
             className={`${campo} max-w-28 flex-none`}
           />
         )}

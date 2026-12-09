@@ -1,5 +1,5 @@
 import { hojeSP } from "@/lib/datas";
-import { marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
+import { chaveEnvio, dataValida, marcado, numeroBR, type Resultado, texto, textoOuNull } from "./comum";
 
 export type VendaItemInput = { produto_id: string; quantidade: number; valor_unitario: number };
 
@@ -17,6 +17,10 @@ export type VendaInput = {
   nota_emitida: boolean;
   entregue: boolean;
   observacao: string | null;
+  /** Código do formulário: reenviar não cria outra venda. */
+  chave_envio: string | null;
+  /** Versão da venda quando o formulário abriu: se outra pessoa salvou depois, o banco recusa. */
+  atualizado_em: string | null;
   itens: VendaItemInput[];
 };
 
@@ -53,12 +57,14 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
   if (produtos.length === 0) erros.itens = "Adicione pelo menos um produto";
 
   const data = texto(fd, "data") || hojeSP();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.data = "Data inválida";
+  if (!dataValida(data)) erros.data = "Data inválida";
 
   const frete_cobrado = marcado(fd, "frete_cobrado");
   const frete_valor = frete_cobrado ? valor(texto(fd, "frete_valor"), erros, "frete_valor") : 0;
   const total = valor(texto(fd, "total"), erros, "total");
-  const valor_pago = valor(texto(fd, "valor_pago"), erros, "valor_pago");
+  const pago = marcado(fd, "pago");
+  // "Já está pago" quer dizer pago tudo: o valor pago é o total, mesmo que o campo tenha vindo velho.
+  const valor_pago = pago ? total : valor(texto(fd, "valor_pago"), erros, "valor_pago");
 
   const parcelasBruto = texto(fd, "parcelas");
   const parcelas = parcelasBruto ? Number(parcelasBruto) : 1;
@@ -77,10 +83,12 @@ export function parseVendaForm(fd: FormData): Resultado<VendaInput> {
       parcelas,
       valor_pago,
       conta_id: textoOuNull(fd, "conta_id"),
-      pago: marcado(fd, "pago"),
+      pago,
       nota_emitida: marcado(fd, "nota_emitida"),
       entregue: marcado(fd, "entregue"),
       observacao: textoOuNull(fd, "observacao"),
+      chave_envio: chaveEnvio(fd),
+      atualizado_em: textoOuNull(fd, "atualizado_em"),
       itens,
     },
   };
