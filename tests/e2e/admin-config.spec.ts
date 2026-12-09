@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import path from "node:path";
 import { entrar } from "./ajuda";
 
 const ORIGINAL = {
@@ -8,12 +9,17 @@ const ORIGINAL = {
   whatsapp_nome: null,
   whatsapp_2: null,
   whatsapp_2_nome: null,
+  credito_nome: null,
+  credito_link: null,
+  credito_logo: null,
 };
 
 async function restaurar() {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const { data: antes } = await db.from("config_empresa").select("credito_logo").eq("id", 1).single();
   const { error } = await db.from("config_empresa").update(ORIGINAL).eq("id", 1);
   if (error) throw error;
+  if (antes?.credito_logo) await db.storage.from("fotos-produtos").remove([antes.credito_logo]);
 }
 
 test.describe("admin — configurações", () => {
@@ -50,5 +56,24 @@ test.describe("admin — configurações", () => {
     await page.getByRole("textbox", { name: "WhatsApp de vendas" }).fill("123");
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByText("Telefone inválido — use DDD + número").filter({ visible: true })).toBeVisible();
+  });
+
+  test("crédito de quem fez o site aparece no rodapé com logo e link", async ({ page }) => {
+    await page.getByRole("textbox", { name: "Nome de quem fez o site" }).fill("Analog Software");
+    await page.getByRole("textbox", { name: "Link do portfólio" }).fill("analogsoftware.com.br");
+    await page.getByLabel("Logo de quem fez o site").setInputFiles(path.join(__dirname, "fixtures", "pisante.png"));
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dados salvos").filter({ visible: true })).toBeVisible();
+    await page.goto("/");
+    const credito = page.getByRole("contentinfo").getByRole("link", { name: /Analog Software/ });
+    await expect(credito).toHaveAttribute("href", "https://analogsoftware.com.br");
+    await expect(credito.locator("img")).toBeVisible();
+  });
+
+  test("link do portfólio inválido mostra aviso", async ({ page }) => {
+    await page.getByRole("textbox", { name: "Nome de quem fez o site" }).fill("Analog Software");
+    await page.getByRole("textbox", { name: "Link do portfólio" }).fill("isso não é link");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Link inválido — ex.: analogsoftware.com.br").filter({ visible: true })).toBeVisible();
   });
 });

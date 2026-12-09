@@ -13,7 +13,20 @@ export type EmpresaInput = {
   facebook: string | null;
   endereco: string | null;
   cnpj: string | null;
+  credito_nome: string | null;
+  credito_link: string | null;
 };
+
+/** "analogsoftware.com.br" → "https://analogsoftware.com.br"; null se não for um endereço. */
+export function linkDoPortfolio(bruto: string): string | null {
+  const comProtocolo = /^https?:\/\//i.test(bruto) ? bruto.replace(/^http:/i, "https:") : `https://${bruto}`;
+  try {
+    const url = new URL(comProtocolo);
+    return url.hostname.includes(".") && !/\s/.test(bruto) ? comProtocolo.replace(/\/+$/, "") : null;
+  } catch {
+    return null;
+  }
+}
 
 const emailValido = z.email();
 
@@ -28,6 +41,9 @@ export function parseEmpresaForm(fd: FormData): Resultado<EmpresaInput> {
   if (!mensagem_base) erros.mensagem_base = "Escreva a mensagem que o cliente vai enviar";
   const email = textoOuNull(fd, "email");
   if (email && !emailValido.safeParse(email).success) erros.email = "E-mail inválido";
+  const linkBruto = texto(fd, "credito_link");
+  const credito_link = linkBruto ? linkDoPortfolio(linkBruto) : null;
+  if (linkBruto && !credito_link) erros.credito_link = "Link inválido — ex.: analogsoftware.com.br";
 
   if (Object.keys(erros).length > 0 || !telefone) return { ok: false, erros };
   return {
@@ -43,6 +59,8 @@ export function parseEmpresaForm(fd: FormData): Resultado<EmpresaInput> {
       facebook: textoOuNull(fd, "facebook"),
       endereco: textoOuNull(fd, "endereco"),
       cnpj: textoOuNull(fd, "cnpj"),
+      credito_nome: textoOuNull(fd, "credito_nome"),
+      credito_link,
     },
   };
 }

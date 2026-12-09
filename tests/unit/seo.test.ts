@@ -14,6 +14,9 @@ const empresa: EmpresaConfig = {
   endereco: "Rua José Titz, 130, Três Rios do Sul, Jaraguá do Sul/SC, 89254-190",
   cnpj: null,
   sobre: null,
+  credito_nome: null,
+  credito_link: null,
+  credito_logo: null,
 };
 
 describe("urlDoSite", () => {

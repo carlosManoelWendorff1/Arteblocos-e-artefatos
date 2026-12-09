@@ -97,7 +97,7 @@ export async function buscarProdutoPublico(db: SupabaseClient, slug: string): Pr
 export async function buscarEmpresa(db: SupabaseClient): Promise<EmpresaConfig> {
   const { data, error } = await db
     .from("config_empresa")
-    .select("whatsapp, whatsapp_nome, whatsapp_2, whatsapp_2_nome, mensagem_base, email, instagram, facebook, endereco, cnpj, sobre")
+    .select("whatsapp, whatsapp_nome, whatsapp_2, whatsapp_2_nome, mensagem_base, email, instagram, facebook, endereco, cnpj, sobre, credito_nome, credito_link, credito_logo")
     .eq("id", 1)
     .single();
   falhou(error, "os dados da empresa");
