@@ -1,3 +1,4 @@
+import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COLUNAS_FOTO, falhou } from "./comum";
 import type { Categoria, EmpresaConfig, FotoProduto, PerguntaFrequente, ProdutoPublico, ProdutoPublicoDetalhe } from "@/lib/types";

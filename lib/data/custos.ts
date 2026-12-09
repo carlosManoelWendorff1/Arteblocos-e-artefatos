@@ -1,3 +1,4 @@
+import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { custoPorUnidadeUso } from "@/lib/custos/calculo";
 import type { Insumo, PrecoAnterior, Traco, TracoItem, UnidadeUso } from "@/lib/types";
