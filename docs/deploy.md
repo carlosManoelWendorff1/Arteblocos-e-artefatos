@@ -32,7 +32,7 @@ com data anterior à última.
 ## Configuração (uma vez)
 
 1. Criar um repositório **privado** no GitHub e enviar o código (`git remote add origin …` e `git push -u origin main`).
-2. Criar o ambiente `producao` em *Settings → Environments*. Opcional: marcar "Required reviewers" para aprovar cada publicação.
+2. Criar o ambiente `producao` em *Settings → Environments*. Em *Deployment branches and tags*, escolher **Selected branches** e liberar só a `main` (assim um workflow de outra branch não consegue usar os segredos de produção). Opcional: marcar "Required reviewers" para aprovar cada publicação.
 3. Criar um token da Vercel em https://vercel.com/account/tokens, com escopo no time do projeto.
 4. Cadastrar os *secrets* em *Settings → Secrets and variables → Actions*:
 

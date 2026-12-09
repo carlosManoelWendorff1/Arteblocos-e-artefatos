@@ -24,7 +24,7 @@ No GitHub: **Settings → Environments → producao → Environment secrets**. P
 | `PROD_SUPABASE_DB_URL` | já existe (é a mesma do deploy) |
 | `PROD_SUPABASE_URL` | a URL do projeto de produção no Supabase (`https://….supabase.co`) |
 | `PROD_SUPABASE_SECRET_KEY` | a chave secreta (secret key) de produção, em Supabase → Project Settings → API Keys |
-| `BACKUP_SENHA` | uma senha longa inventada por vocês, só para os backups |
+| `BACKUP_SENHA` | uma senha **longa e aleatória** (gere com um gerenciador de senhas, 30+ caracteres), só para os backups. O repositório é público: a senha é a única proteção dos arquivos de backup. Guarde uma cópia fora do GitHub, senão o backup não abre. |
 
 Depois rode **Actions → Backup diário → Run workflow** e confira se ficou verde.
 
