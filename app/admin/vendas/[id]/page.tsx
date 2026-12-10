@@ -50,7 +50,7 @@ export default async function VendaPagina({
 }: PageProps<"/admin/vendas/[id]">) {
   const { id } = await params;
   await exigirUsuario(`/admin/vendas/${id}`);
-  const [{ salvo }, venda, opcoes] = await Promise.all([
+  const [{ salvo, da_proposta }, venda, opcoes] = await Promise.all([
     searchParams,
     obterVenda(id),
     opcoesVenda(),
@@ -68,6 +68,11 @@ export default async function VendaPagina({
           <VendaCancelada venda={venda} />
         ) : (
           <>
+            {da_proposta === "1" && (
+              <p role="status" className="rounded-md bg-sucesso/10 px-4 py-3 font-medium text-sucesso">
+                Venda criada a partir da proposta. Confira o pagamento e salve.
+              </p>
+            )}
             <NotaVenda
               vendaId={venda.id}
               temPdf={Boolean(venda.nota_pdf_caminho)}

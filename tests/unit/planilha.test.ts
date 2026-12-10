@@ -33,6 +33,7 @@ const dados = {
     { nome: "Areia", unidade_compra: "m³", preco_compra: 100, unidade_uso: "Balde", fator_conversao: 55, custo_uso: 100 / 55, ativo: true },
   ],
   tracos: [{ nome: "Massa padrão", rendimento_kg: 600, perda_percentual: 5, outros_custos: 15, custo_por_kg: 0.11308 }],
+  propostas: [{ numero: "2026-001", data: "2026-12-08", validade: "2026-12-23", cliente: "Maria Souza", status: "aceita" as const, frete_tipo: "cobrado" as const, frete_valor: 50, total: 110, virou_venda: true }],
 };
 
 const coluna = (ws: ExcelJS.Worksheet, titulo: string) => (ws.getRow(1).values as unknown[]).indexOf(titulo);
@@ -58,8 +59,12 @@ describe("montarPlanilha", () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await montarPlanilha(dados)) as unknown as ArrayBuffer);
     expect(wb.worksheets.map((w) => w.name)).toEqual([
-      "Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações", "Insumos", "Traços",
+      "Vendas", "Itens vendidos", "Clientes", "Produtos", "Estoque", "Movimentações", "Insumos", "Traços", "Propostas",
     ]);
+    const propostas = wb.getWorksheet("Propostas")!;
+    expect(propostas.getRow(2).getCell(coluna(propostas, "Situação")).value).toBe("Aceita");
+    expect(propostas.getRow(2).getCell(coluna(propostas, "Virou venda")).value).toBe("Sim");
+    expect(propostas.getRow(2).getCell(coluna(propostas, "Total")).value).toBe(110);
 
     const produtos = wb.getWorksheet("Produtos")!;
     const custo = produtos.getRow(2).getCell(coluna(produtos, "Custo por peça"));

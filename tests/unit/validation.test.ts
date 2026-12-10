@@ -72,6 +72,13 @@ describe("parseProdutoForm", () => {
 describe("parseEmpresaForm", () => {
   const empresa = { whatsapp: "(47) 99926-6767", mensagem_base: "Olá! Vi no site e tenho interesse" };
 
+  it("validade da proposta: dias inteiros de 1 a 365, e o texto padrão", () => {
+    const r = parseEmpresaForm(fd({ ...empresa, proposta_validade_dias: "20", proposta_texto_padrao: " Feito à mão " }));
+    expect(r.ok && r.data).toMatchObject({ proposta_validade_dias: 20, proposta_texto_padrao: "Feito à mão" });
+    const ruim = parseEmpresaForm(fd({ ...empresa, proposta_validade_dias: "0" }));
+    expect(!ruim.ok && ruim.erros.proposta_validade_dias).toBe("Use de 1 a 365 dias");
+  });
+
   it("recusa telefone inválido", () => {
     const r = parseEmpresaForm(fd({ ...empresa, whatsapp: "123" }));
     expect(r.ok).toBe(false);

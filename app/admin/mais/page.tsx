@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sair } from "@/app/entrar/actions";
 import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
-import { IconeClientes, IconeConfig, IconeCustos, IconePlanilha, IconeSair, IconeSite } from "@/components/admin/Icones";
+import { IconeClientes, IconeConfig, IconeCustos, IconePlanilha, IconePropostas, IconeRelatorio, IconeSair, IconeSite } from "@/components/admin/Icones";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 
 export const instant = false;
@@ -15,6 +15,12 @@ export default async function Mais() {
       <CabecalhoPagina titulo="Mais" subtitulo={usuario.email} />
       <ConteudoAdmin>
         <div className="divide-y divide-borda overflow-hidden rounded-lg border border-borda bg-superficie">
+          <Link href="/admin/propostas" className={item}>
+            <IconePropostas className="h-6 w-6 text-verde" /> Propostas
+          </Link>
+          <Link href="/admin/relatorio" className={item}>
+            <IconeRelatorio className="h-6 w-6 text-verde" /> Relatório do mês
+          </Link>
           <Link href="/admin/clientes" className={item}>
             <IconeClientes className="h-6 w-6 text-verde" /> Clientes
           </Link>

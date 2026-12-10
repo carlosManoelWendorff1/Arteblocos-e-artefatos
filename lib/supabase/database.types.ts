@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"config_empresa": {
                   Row: {
-                    "atualizado_em": string,"cnpj": string | null,"credito_link": string | null,"credito_logo": string | null,"credito_nome": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
+                    "atualizado_em": string,"cnpj": string | null,"credito_link": string | null,"credito_logo": string | null,"credito_nome": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"proposta_texto_padrao": string | null,"proposta_validade_dias": number,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Update: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Relationships: [
                     
@@ -321,6 +321,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"proposta_itens": {
+                  Row: {
+                    "id": string,"ordem": number,"produto_id": string,"proposta_id": string,"quantidade": number,"valor_unitario": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"ordem"?: number,"produto_id": string,"proposta_id": string,"quantidade": number,"valor_unitario": number
+                  }
+                  Update: {
+                    "id"?: string,"ordem"?: number,"produto_id"?: string,"proposta_id"?: string,"quantidade"?: number,"valor_unitario"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "proposta_itens_produto_id_fkey"
+      columns: ["produto_id"]
+isOneToOne: false
+      referencedRelation: "custo_produtos"
+      referencedColumns: ["produto_id"]
+    },{
+      foreignKeyName: "proposta_itens_produto_id_fkey"
+      columns: ["produto_id"]
+isOneToOne: false
+      referencedRelation: "estoque_atual"
+      referencedColumns: ["produto_id"]
+    },{
+      foreignKeyName: "proposta_itens_produto_id_fkey"
+      columns: ["produto_id"]
+isOneToOne: false
+      referencedRelation: "produtos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposta_itens_produto_id_fkey"
+      columns: ["produto_id"]
+isOneToOne: false
+      referencedRelation: "produtos_publicos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposta_itens_proposta_id_fkey"
+      columns: ["proposta_id"]
+isOneToOne: false
+      referencedRelation: "propostas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"propostas": {
+                  Row: {
+                    "aceita_em": string | null,"ano": number,"atualizado_em": string,"chave_envio": string | null,"cliente_id": string | null,"criado_em": string,"criado_por": string | null,"data": string,"entrega_texto": string | null,"enviada_em": string | null,"frete_tipo": string,"frete_valor": number,"id": string,"numero": string | null,"observacao": string | null,"pagamento_texto": string | null,"sequencia": number,"status": string,"texto_explicativo": string | null,"total": number,"total_produtos": number,"validade": string,"venda_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aceita_em"?: string | null,"ano": number,"atualizado_em"?: string,"chave_envio"?: string | null,"cliente_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entrega_texto"?: string | null,"enviada_em"?: string | null,"frete_tipo"?: string,"frete_valor"?: number,"id"?: string,"numero"?: never,"observacao"?: string | null,"pagamento_texto"?: string | null,"sequencia": number,"status"?: string,"texto_explicativo"?: string | null,"total"?: number,"total_produtos"?: number,"validade": string,"venda_id"?: string | null
+                  }
+                  Update: {
+                    "aceita_em"?: string | null,"ano"?: number,"atualizado_em"?: string,"chave_envio"?: string | null,"cliente_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entrega_texto"?: string | null,"enviada_em"?: string | null,"frete_tipo"?: string,"frete_valor"?: number,"id"?: string,"numero"?: never,"observacao"?: string | null,"pagamento_texto"?: string | null,"sequencia"?: number,"status"?: string,"texto_explicativo"?: string | null,"total"?: number,"total_produtos"?: number,"validade"?: string,"venda_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "propostas_cliente_id_fkey"
+      columns: ["cliente_id"]
+isOneToOne: false
+      referencedRelation: "clientes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "propostas_venda_id_fkey"
+      columns: ["venda_id"]
+isOneToOne: false
+      referencedRelation: "vendas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"traco_itens": {
                   Row: {
                     "insumo_id": string,"quantidade": number,"traco_id": string
@@ -427,14 +497,14 @@ isOneToOne: false
                   ]
                 },"vendas": {
                   Row: {
-                    "atualizado_em": string,"cancelada": boolean,"cancelada_em": string | null,"chave_envio": string | null,"cliente_id": string | null,"conta_id": string | null,"criado_em": string,"criado_por": string | null,"data": string,"entregue": boolean,"forma_pagamento_id": string | null,"frete_cobrado": boolean,"frete_valor": number,"id": string,"nota_emitida": boolean,"nota_pdf_caminho": string | null,"observacao": string | null,"pago": boolean,"parcelas": number,"total": number,"total_produtos": number,"valor_pago": number
+                    "atualizado_em": string,"cancelada": boolean,"cancelada_em": string | null,"chave_envio": string | null,"cliente_id": string | null,"conta_id": string | null,"criado_em": string,"criado_por": string | null,"data": string,"entregue": boolean,"forma_pagamento_id": string | null,"frete_cobrado": boolean,"frete_valor": number,"id": string,"nota_emitida": boolean,"nota_pdf_caminho": string | null,"observacao": string | null,"pago": boolean,"parcelas": number,"proposta_id": string | null,"total": number,"total_produtos": number,"valor_pago": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"cancelada"?: boolean,"cancelada_em"?: string | null,"chave_envio"?: string | null,"cliente_id"?: string | null,"conta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entregue"?: boolean,"forma_pagamento_id"?: string | null,"frete_cobrado"?: boolean,"frete_valor"?: number,"id"?: string,"nota_emitida"?: boolean,"nota_pdf_caminho"?: string | null,"observacao"?: string | null,"pago"?: boolean,"parcelas"?: number,"total"?: number,"total_produtos"?: number,"valor_pago"?: number
+                    "atualizado_em"?: string,"cancelada"?: boolean,"cancelada_em"?: string | null,"chave_envio"?: string | null,"cliente_id"?: string | null,"conta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entregue"?: boolean,"forma_pagamento_id"?: string | null,"frete_cobrado"?: boolean,"frete_valor"?: number,"id"?: string,"nota_emitida"?: boolean,"nota_pdf_caminho"?: string | null,"observacao"?: string | null,"pago"?: boolean,"parcelas"?: number,"proposta_id"?: string | null,"total"?: number,"total_produtos"?: number,"valor_pago"?: number
                   }
                   Update: {
-                    "atualizado_em"?: string,"cancelada"?: boolean,"cancelada_em"?: string | null,"chave_envio"?: string | null,"cliente_id"?: string | null,"conta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entregue"?: boolean,"forma_pagamento_id"?: string | null,"frete_cobrado"?: boolean,"frete_valor"?: number,"id"?: string,"nota_emitida"?: boolean,"nota_pdf_caminho"?: string | null,"observacao"?: string | null,"pago"?: boolean,"parcelas"?: number,"total"?: number,"total_produtos"?: number,"valor_pago"?: number
+                    "atualizado_em"?: string,"cancelada"?: boolean,"cancelada_em"?: string | null,"chave_envio"?: string | null,"cliente_id"?: string | null,"conta_id"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"entregue"?: boolean,"forma_pagamento_id"?: string | null,"frete_cobrado"?: boolean,"frete_valor"?: number,"id"?: string,"nota_emitida"?: boolean,"nota_pdf_caminho"?: string | null,"observacao"?: string | null,"pago"?: boolean,"parcelas"?: number,"proposta_id"?: string | null,"total"?: number,"total_produtos"?: number,"valor_pago"?: number
                   }
                   Relationships: [
                     {
@@ -454,6 +524,12 @@ isOneToOne: false
       columns: ["forma_pagamento_id"]
 isOneToOne: false
       referencedRelation: "formas_pagamento"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vendas_proposta_id_fkey"
+      columns: ["proposta_id"]
+isOneToOne: true
+      referencedRelation: "propostas"
       referencedColumns: ["id"]
     }
                   ]
@@ -519,8 +595,16 @@ isOneToOne: false
 "e_da_equipe":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"estoque_em":
+{ Args: { "p_data": string }; Returns: {
+              "nome": string,"produto_id": string,"quantidade": number
+            }[]
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"proposta_para_venda":
+{ Args: { "p_id": string }; Returns: string
                            },
 "registrar_producao":
 { Args: { "p_betonadas": number,"p_chave"?: string,"p_data": string,"p_itens": Json,"p_observacao": string }; Returns: string
@@ -533,6 +617,9 @@ isOneToOne: false
                            },
 "salvar_produto":
 { Args: { "p_id": string,"p_itens": Json,"p_produto": Json }; Returns: string
+                           },
+"salvar_proposta":
+{ Args: { "p_id": string,"p_itens": Json,"p_proposta": Json }; Returns: string
                            },
 "salvar_traco":
 { Args: { "p_id": string,"p_itens": Json,"p_traco": Json }; Returns: string

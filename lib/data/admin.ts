@@ -1,6 +1,8 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buscarInfoTraco, buscarInsumo, buscarInsumos, buscarItensPorPeca, buscarMargens, buscarProdutosMassa, buscarTraco, buscarTracos, buscarUnidades } from "./custos";
+import { buscarDadosRelatorio } from "./relatorio";
+import { buscarPadroesProposta, buscarProposta, buscarPropostas } from "./propostas";
 import { buscarCliente, buscarClientes, buscarEstoque, buscarEstoqueProduto, buscarMovimentos, buscarOpcoesVenda, buscarVenda, buscarVendas, contarPendencias, type FiltroVendas } from "./consultas-admin";
 
 export async function listarClientes(busca?: string) {
@@ -73,4 +75,20 @@ export async function listarMargens() {
 
 export async function listarInfoTraco() {
   return buscarInfoTraco(await createServerSupabase());
+}
+
+export async function listarPropostas(opcoes: { clienteId?: string } = {}) {
+  return buscarPropostas(await createServerSupabase(), opcoes);
+}
+
+export async function obterProposta(id: string) {
+  return buscarProposta(await createServerSupabase(), id);
+}
+
+export async function padroesProposta() {
+  return buscarPadroesProposta(await createServerSupabase());
+}
+
+export async function dadosRelatorio(mes: string) {
+  return buscarDadosRelatorio(await createServerSupabase(), mes);
 }

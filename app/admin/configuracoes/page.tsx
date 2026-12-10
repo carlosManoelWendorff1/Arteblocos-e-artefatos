@@ -4,6 +4,7 @@ import { EmpresaForm } from "@/components/admin/EmpresaForm";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buscarEmpresa } from "@/lib/data/consultas-catalogo";
+import { buscarPadroesProposta } from "@/lib/data/propostas";
 import type { ContaRecebimento, FormaPagamento, UnidadeUso } from "@/lib/types";
 import { Cadastro } from "./cadastros";
 
@@ -13,8 +14,9 @@ export default async function Configuracoes() {
   await exigirUsuario("/admin/configuracoes");
   // Lê direto do banco (sem cache) para mostrar sempre o valor atual.
   const db = await createServerSupabase();
-  const [empresa, formas, contas, unidades] = await Promise.all([
+  const [empresa, proposta, formas, contas, unidades] = await Promise.all([
     buscarEmpresa(db),
+    buscarPadroesProposta(db),
     db.from("formas_pagamento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
     db.from("contas_recebimento").select("id, nome, ativo, ordem").order("ordem").order("nome"),
     db.from("unidades_uso").select("id, nome, volume_litros, ativo, ordem").order("ordem").order("nome"),
@@ -31,7 +33,7 @@ export default async function Configuracoes() {
           <span className="font-semibold text-verde">Textos do site</span>
           <span className="text-[15px] text-texto-suave">História, perguntas frequentes e texto das categorias</span>
         </Link>
-        <EmpresaForm empresa={empresa} produtoExemplo="Pisante 40×40" />
+        <EmpresaForm empresa={empresa} produtoExemplo="Pisante 40×40" proposta={proposta} />
         <div className="grid gap-5 lg:grid-cols-2">
           <Cadastro
             tabela="formas_pagamento"

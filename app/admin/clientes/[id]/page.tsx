@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { CabecalhoPagina, ConteudoAdmin } from "@/components/admin/AdminShell";
 import { ClienteForm } from "@/components/admin/ClienteForm";
 import { IconeWhatsApp } from "@/components/site/IconeWhatsApp";
-import { obterCliente } from "@/lib/data/admin";
+import { ListaPropostas } from "@/components/admin/ListaPropostas";
+import { listarPropostas, obterCliente } from "@/lib/data/admin";
 import { formatarData } from "@/lib/datas";
 import { formatarCpfCnpj } from "@/lib/documento";
 import { formatarReais } from "@/lib/format";
@@ -25,7 +26,7 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string | null }) {
 export default async function ClientePagina({ params, searchParams }: PageProps<"/admin/clientes/[id]">) {
   const { id } = await params;
   await exigirUsuario(`/admin/clientes/${id}`);
-  const [{ salvo }, cliente] = await Promise.all([searchParams, obterCliente(id)]);
+  const [{ salvo }, cliente, propostas] = await Promise.all([searchParams, obterCliente(id), listarPropostas({ clienteId: id })]);
   if (!cliente) notFound();
   const wa = cliente.telefone ? normalizarTelefoneBR(cliente.telefone) : null;
 
@@ -72,6 +73,13 @@ export default async function ClientePagina({ params, searchParams }: PageProps<
             </ul>
           )}
         </section>
+
+        {propostas.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-[24px] font-semibold text-verde">Propostas</h2>
+            <ListaPropostas propostas={propostas} />
+          </section>
+        )}
 
         <ClienteForm key={cliente.id} cliente={cliente} salvo={salvo === "1"} />
       </ConteudoAdmin>

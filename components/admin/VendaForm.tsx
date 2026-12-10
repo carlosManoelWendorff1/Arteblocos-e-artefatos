@@ -7,12 +7,12 @@ import type { OpcoesVenda } from "@/lib/data/consultas-admin";
 import { formatarReais } from "@/lib/format";
 import { mascaraDecimal, mascaraInteiro, normalizarDecimal } from "@/lib/mascaras";
 import type { Cliente } from "@/lib/types";
-import { numeroBR } from "@/lib/validation/comum";
 import { aReceber, totalSugerido, valorPagoAoDesmarcar } from "@/lib/vendas/calculo";
 import { Interruptor, Opcao } from "./Opcao";
-import { Quantidade } from "./Quantidade";
 import { type ClienteEscolhido, SeletorCliente } from "./SeletorCliente";
 import { ChaveEnvio } from "./ChaveEnvio";
+import { ItensPedido, type ItemTela } from "./ItensPedido";
+import { Bloco, campo, dinheiro, Erro, lerReais, rotulo } from "./PecasForm";
 import { Select } from "./Select";
 import { SeletorProdutos } from "./SeletorProdutos";
 
@@ -38,29 +38,6 @@ export type VendaInicial = {
 
 type Props = OpcoesVenda & { clientes: Cliente[]; hoje: string; venda: VendaInicial | null; salvo?: boolean };
 
-type ItemTela = { produto_id: string; nome: string; quantidade: number; valor: string };
-
-/** 30 → "30,00" (como a pessoa digitaria). */
-const dinheiro = (v: number) => v.toFixed(2).replace(".", ",");
-/** "1.250,50" → 1250.5; vazio ou inválido → 0. */
-function lerReais(s: string): number {
-  const v = numeroBR(s.trim());
-  return typeof v === "number" && v >= 0 ? v : 0;
-}
-
-const campo = "h-12 w-full rounded-md border-[1.5px] border-borda bg-superficie px-4 text-[17px] outline-none focus:border-verde";
-const rotulo = "text-[14px] font-medium text-texto-suave";
-
-function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
-      <h2 className="font-display text-[24px] leading-none font-semibold text-verde">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-const Erro = ({ texto }: { texto?: string }) => (texto ? <p className="text-[14px] font-medium text-alerta">{texto}</p> : null);
 
 export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, hoje, venda, salvo = false }: Props) {
   const [estado, acao, salvando] = useActionState<EstadoVenda, FormData>(
@@ -151,44 +128,7 @@ export function VendaForm({ produtos, formas, contas: contasIniciais, clientes, 
       <Bloco titulo="Produtos">
         <SeletorProdutos produtos={produtos} selecionados={itens.map((i) => i.produto_id)} onAlternar={alternarProduto} />
         <Erro texto={e.itens} />
-        {itens.length > 0 && (
-          <ul className="flex flex-col divide-y divide-borda rounded-md border border-borda">
-            {itens.map((i, n) => (
-              <li key={i.produto_id} className="flex flex-col gap-3 p-4">
-                <input type="hidden" name="item_produto" value={i.produto_id} />
-                <div className="flex items-start justify-between gap-3">
-                  <span className="font-semibold">{i.nome}</span>
-                  <button type="button" onClick={() => alternarProduto(i.produto_id)} className="min-h-10 px-2 font-medium text-alerta" aria-label={`Tirar ${i.nome}`}>
-                    Tirar
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-end gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <span className={rotulo}>Quantidade</span>
-                    <Quantidade name="item_qtd" rotulo={i.nome} valor={i.quantidade} onChange={(v) => mudarItem(i.produto_id, { quantidade: v })} />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className={rotulo}>Valor por peça</span>
-                    <div className="relative">
-                      <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-texto-suave">R$</span>
-                      <input
-                        name="item_valor"
-                        inputMode="decimal"
-                        aria-label={`Valor por peça de ${i.nome}`}
-                        value={i.valor}
-                        onChange={(ev) => mudarItem(i.produto_id, { valor: mascaraDecimal(ev.target.value) })}
-                        onBlur={(ev) => mudarItem(i.produto_id, { valor: normalizarDecimal(ev.target.value) })}
-                        className={`${campo} w-36 pl-11`}
-                      />
-                    </div>
-                  </div>
-                  <span className="ml-auto pb-3 font-semibold">{formatarReais(numItens[n].quantidade * numItens[n].valor_unitario)}</span>
-                </div>
-                <Erro texto={e[`itens.${n}.quantidade`] ?? e[`itens.${n}.valor_unitario`]} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ItensPedido itens={itens} erros={e} onMudar={mudarItem} onTirar={alternarProduto} />
       </Bloco>
 
       <Bloco titulo="Frete">

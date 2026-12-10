@@ -2,13 +2,14 @@
 
 import { useActionState, useState } from "react";
 import { type EstadoEmpresa, salvarEmpresa } from "@/app/admin/configuracoes/actions";
+import type { PadroesProposta } from "@/lib/data/propostas";
 import type { EmpresaConfig } from "@/lib/types";
 import { formatarTelefone, mensagemWhatsApp } from "@/lib/whatsapp";
 import { urlFoto } from "@/lib/fotos";
 import { ACCEPT } from "@/lib/images";
 import { Field } from "./Field";
 
-export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfig; produtoExemplo: string }) {
+export function EmpresaForm({ empresa, produtoExemplo, proposta }: { empresa: EmpresaConfig; produtoExemplo: string; proposta: PadroesProposta }) {
   const [estado, acao, salvando] = useActionState<EstadoEmpresa, FormData>(salvarEmpresa, {});
   const [mensagem, setMensagem] = useState(empresa.mensagem_base);
   const e = estado.erros ?? {};
@@ -69,6 +70,24 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
           <Field label="CNPJ" name="cnpj" mascara="cnpj" defaultValue={empresa.cnpj} />
         </div>
         <Field label="Endereço" name="endereco" defaultValue={empresa.endereco} dica="Aparece no rodapé e no mapa do site." />
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
+        <legend className="float-left mb-1 font-display text-[24px] leading-none font-semibold text-verde">Propostas</legend>
+        <div className="sm:max-w-xs">
+          <Field label="Validade padrão (dias)" name="proposta_validade_dias" inputMode="numeric" defaultValue={String(proposta.validadeDias)} error={e.proposta_validade_dias} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="proposta_texto_padrao" className="text-[14px] font-medium text-texto-suave">Texto padrão &quot;Como trabalhamos&quot;</label>
+          <textarea
+            id="proposta_texto_padrao"
+            name="proposta_texto_padrao"
+            rows={8}
+            defaultValue={proposta.textoPadrao}
+            className="rounded-md border-[1.5px] border-borda bg-superficie px-4 py-3 text-[17px] outline-none focus:border-verde"
+          />
+          <p className="text-[14px] text-texto-suave">Vai em toda proposta nova. Em cada proposta dá para mudar só ali.</p>
+        </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
