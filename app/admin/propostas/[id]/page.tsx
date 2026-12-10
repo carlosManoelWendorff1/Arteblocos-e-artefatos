@@ -7,7 +7,7 @@ import { SeloStatus } from "@/components/admin/SeloStatus";
 import { obterProposta, opcoesVenda, padroesProposta } from "@/lib/data/admin";
 import { formatarData, hojeSP } from "@/lib/datas";
 import { formatarReais } from "@/lib/format";
-import { mensagemProposta } from "@/lib/propostas/calculo";
+import { faltaDadosNota, mensagemProposta } from "@/lib/propostas/calculo";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 
 export const instant = false;
@@ -49,7 +49,7 @@ export default async function PropostaPagina({ params, searchParams }: PageProps
               numero={proposta.numero}
               status={proposta.status}
               telefone={proposta.cliente?.telefone ?? null}
-              mensagem={mensagemProposta({ cliente: proposta.cliente?.nome ?? null, numero: proposta.numero, total: proposta.total, validade: proposta.validade })}
+              mensagem={mensagemProposta({ cliente: proposta.cliente?.nome ?? null, numero: proposta.numero, total: proposta.total, validade: proposta.validade, faltaNota: faltaDadosNota(proposta.cliente) })}
             />
             <PropostaForm
               key={proposta.id}

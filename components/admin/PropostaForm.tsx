@@ -78,6 +78,7 @@ export function PropostaForm({ produtos, clientes, hoje, padroes, proposta, salv
   return (
     <form action={acao} className="flex flex-col gap-5" noValidate>
       {proposta ? <input type="hidden" name="atualizado_em" value={proposta.atualizado_em} /> : <ChaveEnvio />}
+      <p className="text-[15px] text-texto-suave">Os textos já vêm das Configurações. O que mudar aqui vale só para esta proposta.</p>
       <Bloco titulo="Cliente e datas">
         <SeletorCliente clientes={clientes} valor={cliente} onChange={setCliente} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -130,24 +131,23 @@ export function PropostaForm({ produtos, clientes, hoje, padroes, proposta, salv
         )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.entrega} className={rotulo}>Prazo e informações de entrega</label>
-          <textarea id={ids.entrega} name="entrega_texto" rows={2} defaultValue={proposta?.entrega_texto ?? ""} placeholder="Ex.: entrega em até 15 dias depois da aprovação" className={areaTexto} />
+          <textarea id={ids.entrega} name="entrega_texto" rows={2} defaultValue={proposta ? (proposta.entrega_texto ?? "") : padroes.entrega} placeholder="Ex.: entrega em até 15 dias depois da aprovação" className={areaTexto} />
         </div>
       </Bloco>
 
       <Bloco titulo="Pagamento">
         <label htmlFor={ids.pagamento} className="sr-only">Forma e condição de pagamento</label>
-        <textarea id={ids.pagamento} name="pagamento_texto" rows={2} defaultValue={proposta?.pagamento_texto ?? ""} placeholder="Ex.: Pix à vista, ou 50% na encomenda e 50% na entrega" className={areaTexto} />
+        <textarea id={ids.pagamento} name="pagamento_texto" rows={2} defaultValue={proposta ? (proposta.pagamento_texto ?? "") : padroes.pagamento} placeholder="Ex.: Pix à vista, ou 50% na encomenda e 50% na entrega" className={areaTexto} />
       </Bloco>
 
       <Bloco titulo="Como trabalhamos">
-        <p className="text-[15px] text-texto-suave">Vem do modelo das Configurações. Pode mudar só nesta proposta.</p>
-        <label htmlFor={ids.texto} className="sr-only">Texto explicativo</label>
+                <label htmlFor={ids.texto} className="sr-only">Texto explicativo</label>
         <textarea id={ids.texto} name="texto_explicativo" rows={8} defaultValue={proposta ? (proposta.texto_explicativo ?? "") : padroes.textoPadrao} className={areaTexto} />
       </Bloco>
 
       <Bloco titulo="Observações">
         <label htmlFor={ids.obs} className="sr-only">Observações</label>
-        <textarea id={ids.obs} name="observacao" rows={2} defaultValue={proposta?.observacao ?? ""} placeholder="Aparece no fim da proposta" className={areaTexto} />
+        <textarea id={ids.obs} name="observacao" rows={2} defaultValue={proposta ? (proposta.observacao ?? "") : padroes.observacao} placeholder="Aparece no fim da proposta" className={areaTexto} />
       </Bloco>
 
       <div className="sticky bottom-20 z-10 flex flex-col gap-2 rounded-lg bg-fundo/95 py-2 backdrop-blur lg:bottom-0">

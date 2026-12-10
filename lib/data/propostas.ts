@@ -58,7 +58,7 @@ export async function buscarProposta(db: SupabaseClient, id: string): Promise<Pr
   const { data, error } = await db
     .from("propostas")
     .select(
-      "id, numero, data, validade, total, total_produtos, status, venda_id, frete_tipo, frete_valor, entrega_texto, pagamento_texto, texto_explicativo, observacao, atualizado_em, clientes(id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em), proposta_itens(produto_id, quantidade, valor_unitario, ordem, produtos(nome, comprimento_cm, largura_cm, altura_cm))",
+      "id, numero, data, validade, total, total_produtos, status, venda_id, frete_tipo, frete_valor, entrega_texto, pagamento_texto, texto_explicativo, observacao, atualizado_em, clientes(id, nome, telefone, cpf_cnpj, cep, endereco, observacao, criado_em, atualizado_em), proposta_itens(produto_id, quantidade, valor_unitario, ordem, produtos(nome, comprimento_cm, largura_cm, altura_cm))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -100,10 +100,32 @@ export async function buscarProposta(db: SupabaseClient, id: string): Promise<Pr
   };
 }
 
-export type PadroesProposta = { validadeDias: number; textoPadrao: string };
+export type PadroesProposta = {
+  validadeDias: number;
+  textoPadrao: string;
+  entrega: string;
+  pagamento: string;
+  observacao: string;
+  /** Pedido dos dados para a nota fiscal, no PDF. */
+  notaTexto: string;
+  /** Frase do "De acordo", no PDF. */
+  acordoTexto: string;
+};
 
 export async function buscarPadroesProposta(db: SupabaseClient): Promise<PadroesProposta> {
-  const { data, error } = await db.from("config_empresa").select("proposta_validade_dias, proposta_texto_padrao").limit(1).maybeSingle();
+  const { data, error } = await db
+    .from("config_empresa")
+    .select("proposta_validade_dias, proposta_texto_padrao, proposta_entrega_padrao, proposta_pagamento_padrao, proposta_observacao_padrao, proposta_nota_texto, proposta_acordo_texto")
+    .limit(1)
+    .maybeSingle();
   falhou(error, "os padrões da proposta");
-  return { validadeDias: data?.proposta_validade_dias ?? 15, textoPadrao: data?.proposta_texto_padrao ?? "" };
+  return {
+    validadeDias: data?.proposta_validade_dias ?? 15,
+    textoPadrao: data?.proposta_texto_padrao ?? "",
+    entrega: data?.proposta_entrega_padrao ?? "",
+    pagamento: data?.proposta_pagamento_padrao ?? "",
+    observacao: data?.proposta_observacao_padrao ?? "",
+    notaTexto: data?.proposta_nota_texto ?? "",
+    acordoTexto: data?.proposta_acordo_texto ?? "",
+  };
 }

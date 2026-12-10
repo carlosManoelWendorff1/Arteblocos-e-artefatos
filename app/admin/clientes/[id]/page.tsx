@@ -8,6 +8,7 @@ import { listarPropostas, obterCliente } from "@/lib/data/admin";
 import { formatarData } from "@/lib/datas";
 import { formatarCpfCnpj } from "@/lib/documento";
 import { formatarReais } from "@/lib/format";
+import { mascaraCep } from "@/lib/mascaras";
 import { exigirUsuario } from "@/lib/supabase/admin-guard";
 import { formatarTelefone, normalizarTelefoneBR } from "@/lib/whatsapp";
 
@@ -39,7 +40,8 @@ export default async function ClientePagina({ params, searchParams }: PageProps<
             <Linha rotulo="Telefone" valor={cliente.telefone ? formatarTelefone(cliente.telefone) : null} />
             <Linha rotulo="CPF/CNPJ" valor={cliente.cpf_cnpj ? formatarCpfCnpj(cliente.cpf_cnpj) : null} />
             <Linha rotulo="Endereço" valor={cliente.endereco} />
-            <Linha rotulo="Observação" valor={cliente.observacao} />
+            <Linha rotulo="CEP" valor={cliente.cep ? mascaraCep(cliente.cep) : null} />
+            <Linha rotulo="Descrição" valor={cliente.observacao} />
           </dl>
           {wa && (
             <a

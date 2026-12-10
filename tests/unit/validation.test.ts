@@ -75,6 +75,16 @@ describe("parseEmpresaForm", () => {
   it("validade da proposta: dias inteiros de 1 a 365, e o texto padrão", () => {
     const r = parseEmpresaForm(fd({ ...empresa, proposta_validade_dias: "20", proposta_texto_padrao: " Feito à mão " }));
     expect(r.ok && r.data).toMatchObject({ proposta_validade_dias: 20, proposta_texto_padrao: "Feito à mão" });
+    const textos = parseEmpresaForm(
+      fd({ ...empresa, proposta_validade_dias: "15", proposta_entrega_padrao: "Em 10 dias", proposta_pagamento_padrao: "Pix", proposta_observacao_padrao: "", proposta_nota_texto: "Precisamos dos dados", proposta_acordo_texto: "Aprovo" }),
+    );
+    expect(textos.ok && textos.data).toMatchObject({
+      proposta_entrega_padrao: "Em 10 dias",
+      proposta_pagamento_padrao: "Pix",
+      proposta_observacao_padrao: null,
+      proposta_nota_texto: "Precisamos dos dados",
+      proposta_acordo_texto: "Aprovo",
+    });
     const ruim = parseEmpresaForm(fd({ ...empresa, proposta_validade_dias: "0" }));
     expect(!ruim.ok && ruim.erros.proposta_validade_dias).toBe("Use de 1 a 365 dias");
   });

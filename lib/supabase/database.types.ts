@@ -21,28 +21,28 @@ export type Database = {
                   ]
                 },"clientes": {
                   Row: {
-                    "atualizado_em": string,"cpf_cnpj": string | null,"criado_em": string,"criado_por": string | null,"endereco": string | null,"id": string,"nome": string,"observacao": string | null,"telefone": string | null
+                    "atualizado_em": string,"cep": string | null,"cpf_cnpj": string | null,"criado_em": string,"criado_por": string | null,"endereco": string | null,"id": string,"nome": string,"observacao": string | null,"telefone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"cpf_cnpj"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"endereco"?: string | null,"id"?: string,"nome": string,"observacao"?: string | null,"telefone"?: string | null
+                    "atualizado_em"?: string,"cep"?: string | null,"cpf_cnpj"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"endereco"?: string | null,"id"?: string,"nome": string,"observacao"?: string | null,"telefone"?: string | null
                   }
                   Update: {
-                    "atualizado_em"?: string,"cpf_cnpj"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"endereco"?: string | null,"id"?: string,"nome"?: string,"observacao"?: string | null,"telefone"?: string | null
+                    "atualizado_em"?: string,"cep"?: string | null,"cpf_cnpj"?: string | null,"criado_em"?: string,"criado_por"?: string | null,"endereco"?: string | null,"id"?: string,"nome"?: string,"observacao"?: string | null,"telefone"?: string | null
                   }
                   Relationships: [
                     
                   ]
                 },"config_empresa": {
                   Row: {
-                    "atualizado_em": string,"cnpj": string | null,"credito_link": string | null,"credito_logo": string | null,"credito_nome": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"proposta_texto_padrao": string | null,"proposta_validade_dias": number,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
+                    "atualizado_em": string,"cnpj": string | null,"credito_link": string | null,"credito_logo": string | null,"credito_nome": string | null,"email": string | null,"endereco": string | null,"facebook": string | null,"id": number,"instagram": string | null,"mensagem_base": string,"nome": string,"proposta_acordo_texto": string | null,"proposta_entrega_padrao": string | null,"proposta_nota_texto": string | null,"proposta_observacao_padrao": string | null,"proposta_pagamento_padrao": string | null,"proposta_texto_padrao": string | null,"proposta_validade_dias": number,"sobre": string | null,"whatsapp": string,"whatsapp_2": string | null,"whatsapp_2_nome": string | null,"whatsapp_nome": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_acordo_texto"?: string | null,"proposta_entrega_padrao"?: string | null,"proposta_nota_texto"?: string | null,"proposta_observacao_padrao"?: string | null,"proposta_pagamento_padrao"?: string | null,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp": string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Update: {
-                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
+                    "atualizado_em"?: string,"cnpj"?: string | null,"credito_link"?: string | null,"credito_logo"?: string | null,"credito_nome"?: string | null,"email"?: string | null,"endereco"?: string | null,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"mensagem_base"?: string,"nome"?: string,"proposta_acordo_texto"?: string | null,"proposta_entrega_padrao"?: string | null,"proposta_nota_texto"?: string | null,"proposta_observacao_padrao"?: string | null,"proposta_pagamento_padrao"?: string | null,"proposta_texto_padrao"?: string | null,"proposta_validade_dias"?: number,"sobre"?: string | null,"whatsapp"?: string,"whatsapp_2"?: string | null,"whatsapp_2_nome"?: string | null,"whatsapp_nome"?: string | null
                   }
                   Relationships: [
                     

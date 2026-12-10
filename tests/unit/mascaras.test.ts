@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mascaraCnpj, mascaraCpfCnpj, mascaraDecimal, mascaraInteiro, mascaraTelefone, normalizarDecimal } from "@/lib/mascaras";
+import { mascaraCep, mascaraCnpj, mascaraCpfCnpj, mascaraDecimal, mascaraInteiro, mascaraTelefone, normalizarDecimal } from "@/lib/mascaras";
 
 describe("mascaraInteiro", () => {
   it("só deixa dígitos", () => {
@@ -95,5 +95,13 @@ describe("mascaraCnpj", () => {
     expect(mascaraCnpj("123")).toBe("12.3");
     expect(mascaraCnpj("12345678000199")).toBe("12.345.678/0001-99");
     expect(mascaraCnpj("x")).toBe("");
+  });
+});
+
+describe("mascaraCep", () => {
+  it("formata 00000-000 e corta o excesso", () => {
+    expect(mascaraCep("89253000")).toBe("89253-000");
+    expect(mascaraCep("8925")).toBe("8925");
+    expect(mascaraCep("89253-0001")).toBe("89253-000");
   });
 });

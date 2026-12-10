@@ -77,17 +77,13 @@ export function EmpresaForm({ empresa, produtoExemplo, proposta }: { empresa: Em
         <div className="sm:max-w-xs">
           <Field label="Validade padrão (dias)" name="proposta_validade_dias" inputMode="numeric" defaultValue={String(proposta.validadeDias)} error={e.proposta_validade_dias} />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="proposta_texto_padrao" className="text-[14px] font-medium text-texto-suave">Texto padrão &quot;Como trabalhamos&quot;</label>
-          <textarea
-            id="proposta_texto_padrao"
-            name="proposta_texto_padrao"
-            rows={8}
-            defaultValue={proposta.textoPadrao}
-            className="rounded-md border-[1.5px] border-borda bg-superficie px-4 py-3 text-[17px] outline-none focus:border-verde"
-          />
-          <p className="text-[14px] text-texto-suave">Vai em toda proposta nova. Em cada proposta dá para mudar só ali.</p>
-        </div>
+        <TextoProposta nome="proposta_entrega_padrao" rotulo="Entrega" valor={proposta.entrega} linhas={2} />
+        <TextoProposta nome="proposta_pagamento_padrao" rotulo="Pagamento" valor={proposta.pagamento} linhas={2} />
+        <TextoProposta nome="proposta_texto_padrao" rotulo="Como trabalhamos" valor={proposta.textoPadrao} linhas={8} />
+        <TextoProposta nome="proposta_observacao_padrao" rotulo="Observações" valor={proposta.observacao} linhas={2} />
+        <TextoProposta nome="proposta_nota_texto" rotulo="Pedido dos dados para a nota fiscal" valor={proposta.notaTexto} linhas={2} dica="Aparece acima dos campos Nome completo, CPF ou CNPJ, CEP e Endereço." />
+        <TextoProposta nome="proposta_acordo_texto" rotulo="Frase do De acordo" valor={proposta.acordoTexto} linhas={2} />
+        <p className="text-[14px] text-texto-suave">Os quatro primeiros entram em toda proposta nova e podem ser mudados em cada uma.</p>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
@@ -128,5 +124,21 @@ export function EmpresaForm({ empresa, produtoExemplo, proposta }: { empresa: Em
         </button>
       </div>
     </form>
+  );
+}
+
+function TextoProposta({ nome, rotulo, valor, linhas, dica }: { nome: string; rotulo: string; valor: string; linhas: number; dica?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={nome} className="text-[14px] font-medium text-texto-suave">{rotulo}</label>
+      <textarea
+        id={nome}
+        name={nome}
+        rows={linhas}
+        defaultValue={valor}
+        className="rounded-md border-[1.5px] border-borda bg-superficie px-4 py-3 text-[17px] outline-none focus:border-verde"
+      />
+      {dica && <p className="text-[14px] text-texto-suave">{dica}</p>}
+    </div>
   );
 }

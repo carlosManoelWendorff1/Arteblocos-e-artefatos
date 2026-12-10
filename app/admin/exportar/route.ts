@@ -45,7 +45,7 @@ export async function GET() {
       "id, venda_id, quantidade, valor_unitario, custo_unitario_snapshot, produtos(nome), vendas(data)",
       "venda_id",
     ),
-    tudo<DadosPlanilha["clientes"][number]>(db, "clientes", "id, nome, telefone, cpf_cnpj, endereco, observacao", "nome"),
+    tudo<DadosPlanilha["clientes"][number]>(db, "clientes", "id, nome, telefone, cpf_cnpj, cep, endereco, observacao", "nome"),
     tudo<{ id: string; nome: string; preco_sugerido: number | null; estoque_minimo: number; visivel_site: boolean; categorias: Nome }>(
       db,
       "produtos",
@@ -99,7 +99,7 @@ export async function GET() {
       valor_unitario: Number(i.valor_unitario),
       custo_unitario: i.custo_unitario_snapshot == null ? null : Number(i.custo_unitario_snapshot),
     })),
-    clientes: clientes.map(({ nome, telefone, cpf_cnpj, endereco, observacao }) => ({ nome, telefone, cpf_cnpj, endereco, observacao })),
+    clientes: clientes.map(({ nome, telefone, cpf_cnpj, cep, endereco, observacao }) => ({ nome, telefone, cpf_cnpj, cep, endereco, observacao })),
     produtos: produtos.map((p) => ({
       ...custoDe(p.id),
       nome: p.nome,

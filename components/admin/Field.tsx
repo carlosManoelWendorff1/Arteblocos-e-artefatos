@@ -29,6 +29,7 @@ const TECLADO: Record<Mascara, React.HTMLAttributes<HTMLInputElement>["inputMode
   telefone: "tel",
   "cpf-cnpj": "numeric",
   cnpj: "numeric",
+  cep: "numeric",
 };
 
 export function Field({ label, name, defaultValue, error, type = "text", inputMode, suffix, placeholder, required, dica, className = "", mascara, valor, onValor }: Props) {

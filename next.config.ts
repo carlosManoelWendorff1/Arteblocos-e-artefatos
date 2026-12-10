@@ -33,8 +33,6 @@ const cabecalhosDeSeguranca = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  // O PDF da proposta lê o logo do disco: garante que o arquivo vá junto para a função.
-  outputFileTracingIncludes: { "/admin/propostas/*/pdf": ["./public/brand/logo-verde.png"] },
   async headers() {
     return [{ source: "/:path*", headers: cabecalhosDeSeguranca }];
   },

@@ -59,7 +59,7 @@ test.describe("admin — vendas", () => {
     await entrar(page);
     await novaVendaComPisante(page);
     await page.getByRole("button", { name: "Novo cliente" }).click();
-    await page.getByRole("textbox", { name: "Nome do cliente" }).fill("Teste E2E Venda");
+    await page.getByRole("textbox", { name: "Nome completo do cliente" }).fill("Teste E2E Venda");
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(page.getByText("Cliente: Teste E2E Venda")).toBeVisible();
     await page.getByRole("switch", { name: "Cobrar frete" }).check();

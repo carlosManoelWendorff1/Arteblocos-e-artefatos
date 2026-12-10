@@ -23,7 +23,7 @@ export type LinhaVendaPlanilha = {
 export type DadosPlanilha = {
   vendas: LinhaVendaPlanilha[];
   itens: { venda_id: string; data: string; produto: string; quantidade: number; valor_unitario: number; custo_unitario: number | null }[];
-  clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; endereco: string | null; observacao: string | null }[];
+  clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; cep?: string | null; endereco: string | null; observacao: string | null }[];
   produtos: {
     nome: string;
     categoria: string | null;
@@ -123,8 +123,9 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Nome", valor: (c) => c.nome, largura: 30 },
     { titulo: "Telefone", valor: (c) => c.telefone ?? "" },
     { titulo: "CPF/CNPJ", valor: (c) => c.cpf_cnpj ?? "", largura: 18 },
+    { titulo: "CEP", valor: (c) => c.cep ?? "" },
     { titulo: "Endereço", valor: (c) => c.endereco ?? "", largura: 40 },
-    { titulo: "Observação", valor: (c) => c.observacao ?? "", largura: 40 },
+    { titulo: "Descrição", valor: (c) => c.observacao ?? "", largura: 40 },
   ], d.clientes);
 
   aba(wb, "Produtos", [

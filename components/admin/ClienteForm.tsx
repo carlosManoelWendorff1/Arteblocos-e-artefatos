@@ -5,6 +5,7 @@ import { type EstadoCliente, salvarCliente } from "@/app/admin/clientes/actions"
 import { formatarCpfCnpj } from "@/lib/documento";
 import type { Cliente } from "@/lib/types";
 import { formatarTelefone } from "@/lib/whatsapp";
+import { mascaraCep } from "@/lib/mascaras";
 import { Field } from "./Field";
 
 type Props = { cliente: Cliente | null; salvo?: boolean };
@@ -21,7 +22,7 @@ export function ClienteForm({ cliente, salvo = false }: Props) {
     <form action={acao} className="flex flex-col gap-5" noValidate>
       <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
         <legend className="float-left mb-1 font-display text-[24px] leading-none font-semibold text-verde">Dados do cliente</legend>
-        <Field label="Nome" name="nome" defaultValue={cliente?.nome} error={e.nome} required />
+        <Field label="Nome completo" name="nome" defaultValue={cliente?.nome} error={e.nome} required />
         <div className="grid gap-4 md:grid-cols-2">
           <Field
             label="Telefone"
@@ -38,12 +39,15 @@ export function ClienteForm({ cliente, salvo = false }: Props) {
             mascara="cpf-cnpj"
             defaultValue={cliente?.cpf_cnpj ? formatarCpfCnpj(cliente.cpf_cnpj) : ""}
             error={e.cpf_cnpj}
-            dica="Só se precisar de nota fiscal."
+            dica="Para a nota fiscal."
           />
         </div>
-        <Field label="Endereço" name="endereco" defaultValue={cliente?.endereco} placeholder="Rua, número, bairro, cidade" />
+        <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
+          <Field label="CEP" name="cep" mascara="cep" placeholder="00000-000" defaultValue={cliente?.cep ? mascaraCep(cliente.cep) : ""} error={e.cep} />
+          <Field label="Endereço" name="endereco" defaultValue={cliente?.endereco} placeholder="Rua, número, bairro, cidade" />
+        </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={idObs} className="text-[14px] font-medium text-texto-suave">Observação</label>
+          <label htmlFor={idObs} className="text-[14px] font-medium text-texto-suave">Descrição</label>
           <textarea
             id={idObs}
             name="observacao"

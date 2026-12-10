@@ -35,7 +35,13 @@ export function totaisProposta({ itens, freteTipo, freteValor }: { itens: { quan
 }
 
 /** Texto que acompanha o PDF no WhatsApp do cliente. */
-export function mensagemProposta({ cliente, numero, total, validade }: { cliente: string | null; numero: string; total: number; validade: string }): string {
+export function mensagemProposta({ cliente, numero, total, validade, faltaNota = false }: { cliente: string | null; numero: string; total: number; validade: string; faltaNota?: boolean }): string {
   const nome = cliente?.trim().split(/\s+/)[0];
-  return `Olá${nome ? `, ${nome}` : ""}! Segue a proposta nº ${numero} da arteblocos e artefatos, no valor de ${formatarReais(total)}, válida até ${formatarData(validade)}. Qualquer dúvida, é só chamar.`;
+  const texto = `Olá${nome ? `, ${nome}` : ""}! Segue a proposta nº ${numero} da arteblocos e artefatos, no valor de ${formatarReais(total)}, válida até ${formatarData(validade)}. Qualquer dúvida, é só chamar.`;
+  return faltaNota ? `${texto} Para a nota fiscal, precisamos do seu nome completo, CPF ou CNPJ, CEP e endereço. Pode mandar por aqui mesmo.` : texto;
+}
+
+/** O cadastro ainda não tem o que a nota fiscal pede (o nome já é obrigatório no cadastro). */
+export function faltaDadosNota(cliente: { cpf_cnpj: string | null; cep: string | null; endereco: string | null } | null): boolean {
+  return !cliente || !cliente.cpf_cnpj || !cliente.cep || !cliente.endereco?.trim();
 }

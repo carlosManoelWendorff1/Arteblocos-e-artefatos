@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mensagemProposta, somarDias, totaisProposta } from "@/lib/propostas/calculo";
+import { faltaDadosNota, mensagemProposta, somarDias, totaisProposta } from "@/lib/propostas/calculo";
 import { parsePropostaForm } from "@/lib/validation/proposta";
 
 function form(campos: Record<string, string | string[]>): FormData {
@@ -64,5 +64,19 @@ describe("cálculos da proposta", () => {
       "Olá, Ana! Segue a proposta nº 2026-014 da arteblocos e artefatos, no valor de R$ 122,50, válida até 24/12/2026. Qualquer dúvida, é só chamar.",
     );
     expect(mensagemProposta({ cliente: null, numero: "2026-015", total: 10, validade: "2026-12-24" })).toMatch(/^Olá! Segue a proposta nº 2026-015/);
+  });
+
+  it("pede os dados da nota quando o cadastro do cliente está incompleto", () => {
+    const base = { cliente: "Ana", numero: "2026-016", total: 10, validade: "2026-12-24" };
+    expect(mensagemProposta({ ...base, faltaNota: true })).toMatch(
+      /Para a nota fiscal, precisamos do seu nome completo, CPF ou CNPJ, CEP e endereço\. Pode mandar por aqui mesmo\.$/,
+    );
+    expect(mensagemProposta({ ...base, faltaNota: false })).not.toMatch(/nota fiscal/);
+  });
+
+  it("faltaDadosNota: sem cliente ou sem CPF, CEP ou endereço", () => {
+    expect(faltaDadosNota(null)).toBe(true);
+    expect(faltaDadosNota({ cpf_cnpj: "123", cep: "89253000", endereco: "Rua A" })).toBe(false);
+    expect(faltaDadosNota({ cpf_cnpj: "123", cep: null, endereco: "Rua A" })).toBe(true);
   });
 });
