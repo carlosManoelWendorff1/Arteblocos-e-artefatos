@@ -15,7 +15,25 @@ export type EmpresaInput = {
   cnpj: string | null;
   credito_nome: string | null;
   credito_link: string | null;
+  /** Só vem quando o formulário tem os campos da proposta. */
+  proposta_validade_dias?: number;
+  proposta_texto_padrao?: string | null;
+  proposta_entrega_padrao?: string | null;
+  proposta_pagamento_padrao?: string | null;
+  proposta_observacao_padrao?: string | null;
+  proposta_nota_texto?: string | null;
+  proposta_acordo_texto?: string | null;
 };
+
+/** Textos da proposta editáveis nas Configurações. */
+const TEXTOS_PROPOSTA = [
+  "proposta_texto_padrao",
+  "proposta_entrega_padrao",
+  "proposta_pagamento_padrao",
+  "proposta_observacao_padrao",
+  "proposta_nota_texto",
+  "proposta_acordo_texto",
+] as const;
 
 /** "analogsoftware.com.br" → "https://analogsoftware.com.br"; null se não for um endereço. */
 export function linkDoPortfolio(bruto: string): string | null {
@@ -45,6 +63,11 @@ export function parseEmpresaForm(fd: FormData): Resultado<EmpresaInput> {
   const credito_link = linkBruto ? linkDoPortfolio(linkBruto) : null;
   if (linkBruto && !credito_link) erros.credito_link = "Link inválido — ex.: analogsoftware.com.br";
 
+  const temProposta = fd.has("proposta_validade_dias");
+  const diasBruto = texto(fd, "proposta_validade_dias");
+  const dias = diasBruto ? Number(diasBruto) : 15;
+  if (temProposta && (!Number.isInteger(dias) || dias < 1 || dias > 365)) erros.proposta_validade_dias = "Use de 1 a 365 dias";
+
   if (Object.keys(erros).length > 0 || !telefone) return { ok: false, erros };
   return {
     ok: true,
@@ -61,6 +84,7 @@ export function parseEmpresaForm(fd: FormData): Resultado<EmpresaInput> {
       cnpj: textoOuNull(fd, "cnpj"),
       credito_nome: textoOuNull(fd, "credito_nome"),
       credito_link,
+      ...(temProposta ? { proposta_validade_dias: dias, ...Object.fromEntries(TEXTOS_PROPOSTA.map((c) => [c, textoOuNull(fd, c)])) } : {}),
     },
   };
 }

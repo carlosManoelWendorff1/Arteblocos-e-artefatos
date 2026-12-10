@@ -3,7 +3,7 @@ import { numeroBR } from "./validation/comum";
 
 /** Máscaras de digitação: recebem o que a pessoa digitou e devolvem só o que é permitido, já formatado. */
 
-export type Mascara = "inteiro" | "decimal" | "dinheiro" | "telefone" | "cpf-cnpj" | "cnpj";
+export type Mascara = "inteiro" | "decimal" | "dinheiro" | "telefone" | "cpf-cnpj" | "cnpj" | "cep";
 
 const digitos = (v: string) => v.replace(/\D/g, "");
 
@@ -68,6 +68,12 @@ export function mascaraCpfCnpj(v: string): string {
   return d.length <= 11 ? formatarCpf(d) : mascaraCnpj(d);
 }
 
+/** "89253000" → "89253-000" enquanto digita. */
+export function mascaraCep(v: string): string {
+  const d = digitos(v).slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
 export function aplicarMascara(mascara: Mascara, v: string): string {
   switch (mascara) {
     case "inteiro":
@@ -82,5 +88,7 @@ export function aplicarMascara(mascara: Mascara, v: string): string {
       return mascaraCpfCnpj(v);
     case "cnpj":
       return mascaraCnpj(v);
+    case "cep":
+      return mascaraCep(v);
   }
 }

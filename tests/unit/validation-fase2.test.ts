@@ -92,6 +92,13 @@ describe("parseClienteForm", () => {
     expect(!r.ok && r.erros.telefone).toBe("Telefone inválido — use DDD + número");
   });
 
+  it("CEP: guarda só os 8 números e recusa CEP incompleto", () => {
+    const r = parseClienteForm(form({ nome: "Ana Souza", cep: "89.253-000" }));
+    expect(r.ok && r.data.cep).toBe("89253000");
+    const ruim = parseClienteForm(form({ nome: "Ana", cep: "8925" }));
+    expect(!ruim.ok && ruim.erros.cep).toBe("CEP tem 8 números");
+  });
+
   it("CPF/CNPJ com dígitos errados", () => {
     const r = parseClienteForm(form({ nome: "Ana", cpf_cnpj: "123.456" }));
     expect(!r.ok && r.erros.cpf_cnpj).toBe("CPF tem 11 números e CNPJ tem 14");
@@ -100,7 +107,7 @@ describe("parseClienteForm", () => {
   it("só nome basta; guarda telefone sem 55 e documento só com dígitos", () => {
     expect(parseClienteForm(form({ nome: "Ana" }))).toEqual({
       ok: true,
-      data: { nome: "Ana", telefone: null, cpf_cnpj: null, endereco: null, observacao: null },
+      data: { nome: "Ana", telefone: null, cpf_cnpj: null, cep: null, endereco: null, observacao: null },
     });
     const r = parseClienteForm(form({ nome: "Ana", telefone: "+55 (47) 99999-0000", cpf_cnpj: "123.456.789-09" }));
     expect(r.ok && r.data.telefone).toBe("47999990000");

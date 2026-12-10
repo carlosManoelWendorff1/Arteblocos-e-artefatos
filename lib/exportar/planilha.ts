@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { margem } from "@/lib/custos/calculo";
+import { type FreteTipo, ROTULO_FRETE, ROTULO_STATUS, type StatusProposta } from "@/lib/propostas/calculo";
 
 export type LinhaVendaPlanilha = {
   id: string;
@@ -22,7 +23,7 @@ export type LinhaVendaPlanilha = {
 export type DadosPlanilha = {
   vendas: LinhaVendaPlanilha[];
   itens: { venda_id: string; data: string; produto: string; quantidade: number; valor_unitario: number; custo_unitario: number | null }[];
-  clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; endereco: string | null; observacao: string | null }[];
+  clientes: { nome: string; telefone: string | null; cpf_cnpj: string | null; cep?: string | null; endereco: string | null; observacao: string | null }[];
   produtos: {
     nome: string;
     categoria: string | null;
@@ -44,6 +45,17 @@ export type DadosPlanilha = {
     ativo: boolean;
   }[];
   tracos: { nome: string; rendimento_kg: number; perda_percentual: number; outros_custos: number; custo_por_kg: number }[];
+  propostas: {
+    numero: string;
+    data: string;
+    validade: string;
+    cliente: string | null;
+    status: StatusProposta;
+    frete_tipo: FreteTipo;
+    frete_valor: number;
+    total: number;
+    virou_venda: boolean;
+  }[];
 };
 
 const REAIS = '"R$" #,##0.00';
@@ -111,8 +123,9 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Nome", valor: (c) => c.nome, largura: 30 },
     { titulo: "Telefone", valor: (c) => c.telefone ?? "" },
     { titulo: "CPF/CNPJ", valor: (c) => c.cpf_cnpj ?? "", largura: 18 },
+    { titulo: "CEP", valor: (c) => c.cep ?? "" },
     { titulo: "Endereço", valor: (c) => c.endereco ?? "", largura: 40 },
-    { titulo: "Observação", valor: (c) => c.observacao ?? "", largura: 40 },
+    { titulo: "Descrição", valor: (c) => c.observacao ?? "", largura: 40 },
   ], d.clientes);
 
   aba(wb, "Produtos", [
@@ -157,6 +170,18 @@ export async function montarPlanilha(d: DadosPlanilha): Promise<Buffer> {
     { titulo: "Outros custos", valor: (t) => t.outros_custos, tipo: "reais" },
     { titulo: "Custo por kg", valor: (t) => t.custo_por_kg, tipo: "reais" },
   ], d.tracos);
+
+  aba(wb, "Propostas", [
+    { titulo: "Número", valor: (p) => p.numero },
+    { titulo: "Data", valor: (p) => p.data, tipo: "data" },
+    { titulo: "Válida até", valor: (p) => p.validade, tipo: "data" },
+    { titulo: "Cliente", valor: (p) => p.cliente ?? "Sem cliente", largura: 28 },
+    { titulo: "Situação", valor: (p) => ROTULO_STATUS[p.status] },
+    { titulo: "Frete", valor: (p) => ROTULO_FRETE[p.frete_tipo], largura: 22 },
+    { titulo: "Valor do frete", valor: (p) => p.frete_valor, tipo: "reais" },
+    { titulo: "Total", valor: (p) => p.total, tipo: "reais" },
+    { titulo: "Virou venda", valor: (p) => simNao(p.virou_venda) },
+  ], d.propostas);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

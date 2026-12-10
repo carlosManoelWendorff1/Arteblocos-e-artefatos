@@ -1,10 +1,11 @@
 import { formatarCpfCnpj } from "@/lib/documento";
 import { formatarReais } from "@/lib/format";
+import { mascaraCep } from "@/lib/mascaras";
 import type { Cliente } from "@/lib/types";
 import { formatarTelefone } from "@/lib/whatsapp";
 
 type Dados = {
-  cliente: Pick<Cliente, "nome" | "telefone" | "cpf_cnpj" | "endereco"> | null;
+  cliente: Pick<Cliente, "nome" | "telefone" | "cpf_cnpj" | "endereco"> & { cep?: string | null } | null;
   itens: { nome: string; quantidade: number; valor_unitario: number }[];
   freteCobrado: boolean;
   freteValor: number;
@@ -22,6 +23,7 @@ export function textoParaNota({ cliente, itens, freteCobrado, freteValor, total,
     if (cliente.cpf_cnpj) linhas.push(`CPF/CNPJ: ${formatarCpfCnpj(cliente.cpf_cnpj)}`);
     if (cliente.telefone) linhas.push(`Telefone: ${formatarTelefone(cliente.telefone)}`);
     if (cliente.endereco) linhas.push(`Endereço: ${cliente.endereco}`);
+    if (cliente.cep) linhas.push(`CEP: ${mascaraCep(cliente.cep)}`);
   }
 
   linhas.push("", "ITENS");

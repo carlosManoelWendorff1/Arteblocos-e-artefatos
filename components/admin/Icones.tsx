@@ -34,6 +34,12 @@ export const IconeEstoque = ({ className }: P) => (
 export const IconeClientes = ({ className }: P) => (
   <svg {...base(className)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /></svg>
 );
+export const IconePropostas = ({ className }: P) => (
+  <svg {...base(className)}><path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5Z" /><path d="M14 3v4.5h4.5" /><path d="M9 12h6M9 15.5h6" /></svg>
+);
+export const IconeRelatorio = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 20h16" /><path d="M7 16v-4M12 16V7M17 16v-6" /></svg>
+);
 export const IconePlanilha = ({ className }: P) => (
   <svg {...base(className)}><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M4 9h16M4 15h16M10 3v18" /></svg>
 );

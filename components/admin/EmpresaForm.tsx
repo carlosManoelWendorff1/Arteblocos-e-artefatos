@@ -2,13 +2,14 @@
 
 import { useActionState, useState } from "react";
 import { type EstadoEmpresa, salvarEmpresa } from "@/app/admin/configuracoes/actions";
+import type { PadroesProposta } from "@/lib/data/propostas";
 import type { EmpresaConfig } from "@/lib/types";
 import { formatarTelefone, mensagemWhatsApp } from "@/lib/whatsapp";
 import { urlFoto } from "@/lib/fotos";
 import { ACCEPT } from "@/lib/images";
 import { Field } from "./Field";
 
-export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfig; produtoExemplo: string }) {
+export function EmpresaForm({ empresa, produtoExemplo, proposta }: { empresa: EmpresaConfig; produtoExemplo: string; proposta: PadroesProposta }) {
   const [estado, acao, salvando] = useActionState<EstadoEmpresa, FormData>(salvarEmpresa, {});
   const [mensagem, setMensagem] = useState(empresa.mensagem_base);
   const e = estado.erros ?? {};
@@ -72,6 +73,20 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
+        <legend className="float-left mb-1 font-display text-[24px] leading-none font-semibold text-verde">Propostas</legend>
+        <div className="sm:max-w-xs">
+          <Field label="Validade padrão (dias)" name="proposta_validade_dias" inputMode="numeric" defaultValue={String(proposta.validadeDias)} error={e.proposta_validade_dias} />
+        </div>
+        <TextoProposta nome="proposta_entrega_padrao" rotulo="Entrega" valor={proposta.entrega} linhas={2} />
+        <TextoProposta nome="proposta_pagamento_padrao" rotulo="Pagamento" valor={proposta.pagamento} linhas={2} />
+        <TextoProposta nome="proposta_texto_padrao" rotulo="Como trabalhamos" valor={proposta.textoPadrao} linhas={8} />
+        <TextoProposta nome="proposta_observacao_padrao" rotulo="Observações" valor={proposta.observacao} linhas={2} />
+        <TextoProposta nome="proposta_nota_texto" rotulo="Pedido dos dados para a nota fiscal" valor={proposta.notaTexto} linhas={2} dica="Aparece acima dos campos Nome completo, CPF ou CNPJ, CEP e Endereço." />
+        <TextoProposta nome="proposta_acordo_texto" rotulo="Frase do De acordo" valor={proposta.acordoTexto} linhas={2} />
+        <p className="text-[14px] text-texto-suave">Os quatro primeiros entram em toda proposta nova e podem ser mudados em cada uma.</p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4 rounded-lg border border-borda bg-superficie p-5">
         <legend className="float-left mb-1 font-display text-[24px] leading-none font-semibold text-verde">Quem fez o site</legend>
         <p className="-mt-1 text-[15px] text-texto-suave">Aparece no fim do rodapé, com link. Deixe o nome vazio para não mostrar.</p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -109,5 +124,21 @@ export function EmpresaForm({ empresa, produtoExemplo }: { empresa: EmpresaConfi
         </button>
       </div>
     </form>
+  );
+}
+
+function TextoProposta({ nome, rotulo, valor, linhas, dica }: { nome: string; rotulo: string; valor: string; linhas: number; dica?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={nome} className="text-[14px] font-medium text-texto-suave">{rotulo}</label>
+      <textarea
+        id={nome}
+        name={nome}
+        rows={linhas}
+        defaultValue={valor}
+        className="rounded-md border-[1.5px] border-borda bg-superficie px-4 py-3 text-[17px] outline-none focus:border-verde"
+      />
+      {dica && <p className="text-[14px] text-texto-suave">{dica}</p>}
+    </div>
   );
 }

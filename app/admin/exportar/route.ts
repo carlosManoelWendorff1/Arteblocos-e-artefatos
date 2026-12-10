@@ -5,6 +5,7 @@ import { hojeSP } from "@/lib/datas";
 import { situacaoEquipe } from "@/lib/supabase/equipe";
 import { rotuloMovimento } from "@/lib/estoque";
 import { type DadosPlanilha, montarPlanilha } from "@/lib/exportar/planilha";
+import type { FreteTipo, StatusProposta } from "@/lib/propostas/calculo";
 import { lerTudo } from "@/lib/data/paginar";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { TipoMovimento } from "@/lib/types";
@@ -25,7 +26,7 @@ export async function GET() {
   if (situacao === "erro") return new NextResponse("Não foi possível conferir o acesso agora. Tente de novo.", { status: 503 });
   if (situacao === "fora") return new NextResponse("Esta conta não tem acesso à planilha.", { status: 403 });
 
-  const [vendas, itens, clientes, produtos, estoque, movimentos, insumos, tracos, margens] = await Promise.all([
+  const [vendas, itens, clientes, produtos, estoque, movimentos, insumos, tracos, margens, propostas] = await Promise.all([
     tudo<{
       id: string; data: string; total_produtos: number; frete_valor: number; total: number; parcelas: number; valor_pago: number;
       pago: boolean; nota_emitida: boolean; entregue: boolean; cancelada: boolean; observacao: string | null;
@@ -44,7 +45,7 @@ export async function GET() {
       "id, venda_id, quantidade, valor_unitario, custo_unitario_snapshot, produtos(nome), vendas(data)",
       "venda_id",
     ),
-    tudo<DadosPlanilha["clientes"][number]>(db, "clientes", "id, nome, telefone, cpf_cnpj, endereco, observacao", "nome"),
+    tudo<DadosPlanilha["clientes"][number]>(db, "clientes", "id, nome, telefone, cpf_cnpj, cep, endereco, observacao", "nome"),
     tudo<{ id: string; nome: string; preco_sugerido: number | null; estoque_minimo: number; visivel_site: boolean; categorias: Nome }>(
       db,
       "produtos",
@@ -61,6 +62,12 @@ export async function GET() {
     buscarInsumos(db),
     buscarTracos(db),
     buscarMargens(db),
+    tudo<{ numero: string; data: string; validade: string; status: StatusProposta; frete_tipo: FreteTipo; frete_valor: number; total: number; venda_id: string | null; clientes: Nome }>(
+      db,
+      "propostas",
+      "id, numero, data, validade, status, frete_tipo, frete_valor, total, venda_id, clientes(nome)",
+      "data",
+    ),
   ]);
 
   const porProduto = new Map(margens.map((m) => [m.id, m]));
@@ -92,7 +99,7 @@ export async function GET() {
       valor_unitario: Number(i.valor_unitario),
       custo_unitario: i.custo_unitario_snapshot == null ? null : Number(i.custo_unitario_snapshot),
     })),
-    clientes: clientes.map(({ nome, telefone, cpf_cnpj, endereco, observacao }) => ({ nome, telefone, cpf_cnpj, endereco, observacao })),
+    clientes: clientes.map(({ nome, telefone, cpf_cnpj, cep, endereco, observacao }) => ({ nome, telefone, cpf_cnpj, cep, endereco, observacao })),
     produtos: produtos.map((p) => ({
       ...custoDe(p.id),
       nome: p.nome,
@@ -124,6 +131,17 @@ export async function GET() {
       perda_percentual: t.perda_percentual,
       outros_custos: t.outros_custos,
       custo_por_kg: t.custo_por_kg,
+    })),
+    propostas: propostas.map((p) => ({
+      numero: p.numero,
+      data: p.data,
+      validade: p.validade,
+      cliente: p.clientes?.nome ?? null,
+      status: p.status,
+      frete_tipo: p.frete_tipo,
+      frete_valor: Number(p.frete_valor),
+      total: Number(p.total),
+      virou_venda: p.venda_id != null,
     })),
   });
 

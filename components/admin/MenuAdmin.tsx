@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeClientes, IconeConfig, IconeCustos, IconeEstoque, IconeInicio, IconeMais, IconeProdutos, IconeVendas } from "./Icones";
+import { IconeClientes, IconeConfig, IconeCustos, IconeEstoque, IconeInicio, IconeMais, IconeProdutos, IconePropostas, IconeRelatorio, IconeVendas } from "./Icones";
 
 const lateral = [
   { href: "/admin", rotulo: "Início", Icone: IconeInicio },
   { href: "/admin/vendas", rotulo: "Vendas", Icone: IconeVendas },
+  { href: "/admin/propostas", rotulo: "Propostas", Icone: IconePropostas },
   { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
   { href: "/admin/clientes", rotulo: "Clientes", Icone: IconeClientes },
   { href: "/admin/custos", rotulo: "Insumos e traços", Icone: IconeCustos },
+  { href: "/admin/relatorio", rotulo: "Relatório do mês", Icone: IconeRelatorio },
   { href: "/admin/configuracoes", rotulo: "Configurações", Icone: IconeConfig },
 ];
 const inferior = [
@@ -18,7 +20,7 @@ const inferior = [
   { href: "/admin/vendas", rotulo: "Vendas", Icone: IconeVendas },
   { href: "/admin/estoque", rotulo: "Estoque", Icone: IconeEstoque },
   { href: "/admin/produtos", rotulo: "Produtos", Icone: IconeProdutos },
-  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes", "/admin/clientes", "/admin/cadastros", "/admin/custos"] },
+  { href: "/admin/mais", rotulo: "Mais", Icone: IconeMais, tambem: ["/admin/configuracoes", "/admin/clientes", "/admin/cadastros", "/admin/custos", "/admin/propostas", "/admin/relatorio"] },
 ];
 
 function ativo(pathname: string, href: string, tambem: string[] = []) {
@@ -55,7 +57,7 @@ export function MenuInferior() {
   return (
     <nav
       aria-label="Menu inferior"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden print:!hidden"
     >
       {inferior.map(({ href, rotulo, Icone, tambem }) => {
         const atual = ativo(pathname, href, tambem);

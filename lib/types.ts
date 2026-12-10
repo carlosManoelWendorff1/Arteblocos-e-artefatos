@@ -102,6 +102,8 @@ export type Cliente = {
   nome: string;
   telefone: string | null;
   cpf_cnpj: string | null;
+  /** Só os 8 números. */
+  cep: string | null;
   endereco: string | null;
   observacao: string | null;
   criado_em: string;

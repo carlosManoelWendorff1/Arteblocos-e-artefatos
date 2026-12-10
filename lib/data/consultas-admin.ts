@@ -8,7 +8,7 @@ import { lerTudo } from "./paginar";
 
 export { termoBusca };
 
-const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, endereco, observacao, criado_em, atualizado_em";
+const COLUNAS_CLIENTE = "id, nome, telefone, cpf_cnpj, cep, endereco, observacao, criado_em, atualizado_em";
 
 export type VendaResumo = { id: string; data: string; total: number; cancelada: boolean };
 export type ClienteDetalhe = Cliente & { vendas: VendaResumo[] };
